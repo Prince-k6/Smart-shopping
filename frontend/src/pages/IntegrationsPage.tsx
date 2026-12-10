@@ -1,0 +1,124 @@
+import { Coins, RefreshCw, Server } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { IntegrationBadge } from '../components/StatusBadge'
+import { api, IntegrationStatusInfo } from '../services/api'
+
+export function IntegrationsPage() {
+  const [statuses, setStatuses] = useState<IntegrationStatusInfo[]>([])
+  const [creditsInfo, setCreditsInfo] = useState<{
+    configured: boolean
+    credits: Record<string, unknown> | null
+  } | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [data, creds] = await Promise.all([api.getIntegrations(), api.getCredits()])
+      setStatuses(data)
+      setCreditsInfo(creds)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const availableCredits =
+    (creditsInfo?.credits?.summary as { total_available?: number } | undefined)?.total_available ??
+    (creditsInfo?.credits as { total_available?: number } | null)?.total_available
+
+  return (
+    <div className="space-y-6 pb-16">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900">Retailer Integration Status</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Live integration status across all six target Indian e-commerce and quick-commerce platforms.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={load}
+          disabled={loading}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+        >
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh Status
+        </button>
+      </div>
+
+      {/* QuickCommerceAPI Credits Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <Coins className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">QuickCommerceAPI Gateway</h2>
+            <p className="text-xs text-slate-500">
+              {creditsInfo?.configured
+                ? 'QUICKCOMMERCE_API_KEY is configured in .env.'
+                : 'Add QUICKCOMMERCE_API_KEY in .env (100 free credits on quickcommerceapi.com, no card required).'}
+            </p>
+          </div>
+        </div>
+        {creditsInfo?.configured && availableCredits !== undefined && (
+          <div className="rounded-xl bg-emerald-50 px-4 py-2 text-right">
+            <div className="text-[11px] font-semibold uppercase text-emerald-700">Available Credits</div>
+            <div className="text-lg font-extrabold text-emerald-900">{availableCredits}</div>
+          </div>
+        )}
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        {statuses.map((s) => (
+          <div key={s.retailer} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                  <Server className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">{s.display_name}</h2>
+                  <p className="text-xs uppercase tracking-wider text-slate-400">
+                    {s.platform_type} • key: {s.retailer}
+                  </p>
+                </div>
+              </div>
+              <IntegrationBadge status={s.status} />
+            </div>
+
+            <div className="mt-4 space-y-2 text-xs text-slate-600">
+              <div>
+                <span className="font-semibold text-slate-800">Access Mechanism:</span> {s.access_mechanism}
+              </div>
+              <div>
+                <span className="font-semibold text-slate-800">Last Successful Sync:</span>{' '}
+                {s.last_successful_sync
+                  ? new Date(s.last_successful_sync).toLocaleString('en-IN')
+                  : 'Never synced'}
+              </div>
+              {s.required_credentials.length > 0 && (
+                <div>
+                  <span className="font-semibold text-slate-800">Required Env Vars:</span>{' '}
+                  {s.required_credentials.map((c) => (
+                    <code key={c} className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
+                      {c}
+                    </code>
+                  ))}
+                </div>
+              )}
+              <p className="rounded-xl bg-slate-50 p-3 leading-relaxed text-slate-700">{s.reason}</p>
+              {s.error_message && s.status === 'ERROR' && (
+                <p className="rounded-xl bg-rose-50 p-3 text-rose-800">Error: {s.error_message}</p>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
