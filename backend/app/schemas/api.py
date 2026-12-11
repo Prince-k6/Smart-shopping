@@ -245,9 +245,6 @@ class AlertOut(BaseModel):
 
 class UrlLookupRequest(BaseModel):
     url: str = Field(..., min_length=8)
-    lat: Optional[float] = None
-    lon: Optional[float] = None
-    pincode: Optional[str] = None
     force_refresh: bool = False
 
 

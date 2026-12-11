@@ -1,11 +1,8 @@
 import {
   AlertCircle,
-  Coins,
   ExternalLink,
-  Filter,
   Layers,
   Link2,
-  MapPin,
   PlusCircle,
   RefreshCw,
   Search,
@@ -13,17 +10,23 @@ import {
 } from 'lucide-react'
 import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { formatINR, IntegrationBadge } from '../components/StatusBadge'
+import { formatINR } from '../components/StatusBadge'
 import { useDebounce } from '../hooks/useDebounce'
 import { api, SearchResponse } from '../services/api'
 
-const CITY_PRESETS = [
-  { label: 'Bengaluru HSR (560102)', lat: 12.9116, lon: 77.6389, pincode: '560102' },
-  { label: 'Mumbai Andheri W (400053)', lat: 19.1364, lon: 72.8296, pincode: '400053' },
-  { label: 'Delhi CP (110001)', lat: 28.6315, lon: 77.2167, pincode: '110001' },
-  { label: 'Gurugram Sec 29 (122001)', lat: 28.4683, lon: 77.0628, pincode: '122001' },
-  { label: 'Hyderabad Gachibowli (500032)', lat: 17.4401, lon: 78.3489, pincode: '500032' },
-  { label: 'Pune Kothrud (411038)', lat: 18.5074, lon: 73.8077, pincode: '411038' },
+const CATEGORY_PRESETS = [
+  'Smartphones',
+  'Laptops',
+  'Electronics & Appliances',
+  'Mobile Accessories',
+  'Audio & Earbuds',
+  'Groceries & Essentials',
+  'Personal Care',
+  'Skincare',
+  'Fashion & Accessories',
+  'Stationery & Books',
+  'Dairy & Beverages',
+  'Other',
 ]
 
 const LIVE_PLATFORM_OPTIONS = [
@@ -34,14 +37,21 @@ const LIVE_PLATFORM_OPTIONS = [
   { key: 'instamart', label: 'Instamart' },
 ]
 
+const ECOMMERCE_PLATFORM_OPTIONS = LIVE_PLATFORM_OPTIONS.filter((platform) =>
+  ['amazon', 'flipkart'].includes(platform.key)
+)
+
+const QUICK_COMMERCE_PLATFORM_OPTIONS = LIVE_PLATFORM_OPTIONS.filter((platform) =>
+  ['blinkit', 'zepto', 'instamart'].includes(platform.key)
+)
+
 export function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
 
   const [query, setQuery] = useState(searchParams.get('q') || '')
-  const [retailerFilter, setRetailerFilter] = useState(searchParams.get('retailer') || '')
   const [categoryFilter, setCategoryFilter] = useState(searchParams.get('category') || '')
-  const [cityIdx, setCityIdx] = useState(0)
+  const [categoryOptions, setCategoryOptions] = useState<string[]>(CATEGORY_PRESETS)
   const [selectedLivePlatforms, setSelectedLivePlatforms] = useState<string[]>([
     'amazon',
     'flipkart',
@@ -59,7 +69,35 @@ export function SearchResultsPage() {
   const [error, setError] = useState<string | null>(null)
 
   const debouncedQuery = useDebounce(query, 350)
-  const city = CITY_PRESETS[cityIdx]
+
+  useEffect(() => {
+    api
+      .getCategories()
+      .then((categories) => {
+        const dynamicCategories = categories
+          .map((item) => item.category)
+          .filter((category): category is string => Boolean(category))
+        setCategoryOptions((current) =>
+          Array.from(new Set([...current, ...dynamicCategories])).sort((a, b) =>
+            a.localeCompare(b)
+          )
+        )
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!data) return
+    const loadedCategories = data.results
+      .map((product) => product.category)
+      .filter((category): category is string => Boolean(category))
+    if (loadedCategories.length === 0) return
+    setCategoryOptions((current) =>
+      Array.from(new Set([...current, ...loadedCategories])).sort((a, b) =>
+        a.localeCompare(b)
+      )
+    )
+  }, [data])
 
   const togglePlatform = (key: string) => {
     setSelectedLivePlatforms((prev) =>
@@ -74,15 +112,12 @@ export function SearchResultsPage() {
       try {
         const res = await api.searchProducts(
           qText,
-          retailerFilter || undefined,
+          undefined,
           categoryFilter || undefined,
           {
             live,
             forceRefresh,
-            platforms: live && !retailerFilter ? selectedLivePlatforms : undefined,
-            lat: city.lat,
-            lon: city.lon,
-            pincode: city.pincode,
+            platforms: live ? selectedLivePlatforms : undefined,
           }
         )
         setData(res)
@@ -102,19 +137,18 @@ export function SearchResultsPage() {
         setLoading(false)
       }
     },
-    [retailerFilter, categoryFilter, city, selectedLivePlatforms]
+    [categoryFilter, selectedLivePlatforms]
   )
 
   useEffect(() => {
     const shouldLive = searchParams.get('live') === '1' && Boolean(debouncedQuery.trim())
     const nextParams = new URLSearchParams()
     if (debouncedQuery.trim()) nextParams.set('q', debouncedQuery.trim())
-    if (retailerFilter) nextParams.set('retailer', retailerFilter)
     if (categoryFilter) nextParams.set('category', categoryFilter)
     setSearchParams(nextParams, { replace: true })
 
     executeSearch(debouncedQuery, shouldLive)
-  }, [debouncedQuery, retailerFilter, categoryFilter, executeSearch, setSearchParams])
+  }, [debouncedQuery, categoryFilter, executeSearch, setSearchParams])
 
   const handleLiveSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -128,7 +162,7 @@ export function SearchResultsPage() {
     setUrlLookupLoading(true)
     setUrlLookupError(null)
     try {
-      const res = await api.lookupUrl(productUrlInput.trim(), city.lat, city.lon, city.pincode)
+      const res = await api.lookupUrl(productUrlInput.trim())
       if (res.product_id) {
         navigate(`/products/${res.product_id}`)
       } else {
@@ -142,14 +176,44 @@ export function SearchResultsPage() {
     }
   }
 
-  const estimatedCreditCost = retailerFilter ? 1 : selectedLivePlatforms.length
+  const displayedResults = data?.results.filter((product) => {
+    if (!categoryFilter) return true
+    const selectedCategory = categoryFilter.toLowerCase()
+    const name = `${product.canonical_name} ${product.brand ?? ''} ${product.variant ?? ''}`.toLowerCase()
+    let derivedCategory = product.category?.toLowerCase() ?? ''
+    if (!derivedCategory) {
+      if (/(iphone|galaxy|nord|pixel|smartphone|mobile phone|5g|snapdragon|dimensity)/.test(name)) {
+        derivedCategory = 'smartphones'
+      } else if (/(earbuds|earphones|headphones|headset|charger|adapter|power bank|cable|phone case|back cover|screen protector)/.test(name)) {
+        derivedCategory = 'mobile accessories'
+      } else if (/(milk|butter|paneer|curd|ghee|tea|coffee|noodles|biscuit)/.test(name)) {
+        derivedCategory = 'dairy & beverages'
+      } else if (/(cleanser|face wash|shampoo|skincare|skin care|serum|moisturizer|lotion|cream|sunscreen|deodorant|soap|toothpaste|cosmetics|makeup)/.test(name)) {
+        derivedCategory = 'personal care'
+      } else if (/(earbuds|earphones|headphones|headset|tws|speaker|soundbar)/.test(name)) {
+        derivedCategory = 'audio & earbuds'
+      } else if (/(macbook|laptop|notebook|thinkpad|ideapad|vivobook|chromebook)/.test(name)) {
+        derivedCategory = 'laptops'
+      } else if (/(television|tv|monitor|refrigerator|washing machine|air conditioner|microwave|vacuum cleaner)/.test(name)) {
+        derivedCategory = 'electronics & appliances'
+      } else if (/(milk|butter|paneer|curd|ghee|atta|rice|tea|coffee|noodles|biscuit|chocolate|juice|beverage|snack)/.test(name)) {
+        derivedCategory = 'groceries & essentials'
+      } else if (/(shirt|tshirt|t-shirt|jeans|shoe|sandal|dress|watch|bag|wallet|sunglasses|jacket)/.test(name)) {
+        derivedCategory = 'fashion & accessories'
+      } else if (/(notebook|diary|pen|pencil|paper|marker|stationery|textbook|book)/.test(name)) {
+        derivedCategory = 'stationery & books'
+      }
+    }
+    const productCategory = derivedCategory
+    return productCategory.includes(selectedCategory) || selectedCategory.includes(productCategory)
+  }) ?? []
 
   return (
     <div className="space-y-6 pb-16">
       {/* Search Controls */}
       <form onSubmit={handleLiveSearchSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-4">
+          <div className="relative md:col-span-10">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -159,98 +223,82 @@ export function SearchResultsPage() {
               className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
           </div>
-          <div className="flex items-center gap-2 md:col-span-3">
-            <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
-            <select
-              value={cityIdx}
-              onChange={(e) => setCityIdx(Number(e.target.value))}
-              aria-label="Delivery location"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-            >
-              {CITY_PRESETS.map((c, idx) => (
-                <option key={c.pincode} value={idx}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-center gap-2 md:col-span-3">
-            <Filter className="h-4 w-4 shrink-0 text-slate-400" />
-            <select
-              value={retailerFilter}
-              onChange={(e) => setRetailerFilter(e.target.value)}
-              aria-label="Filter by retailer"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-            >
-              <option value="">All Platforms</option>
-              <option value="amazon">Amazon India</option>
-              <option value="flipkart">Flipkart</option>
-              <option value="blinkit">Blinkit</option>
-              <option value="zepto">Zepto</option>
-              <option value="instamart">Swiggy Instamart</option>
-              <option value="croma">Croma</option>
-            </select>
-          </div>
           <div className="md:col-span-2">
             <button
               type="submit"
-              disabled={loading || !query.trim() || (!retailerFilter && selectedLivePlatforms.length === 0)}
+              disabled={loading || !query.trim() || selectedLivePlatforms.length === 0}
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               <Zap className="h-4 w-4" />
-              Live Fetch ({estimatedCreditCost} cr)
+              Live Fetch
             </button>
           </div>
         </div>
 
-        {/* Credit-saving platform toggles */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-          <input
-            type="text"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            placeholder="Filter category..."
-            className="w-44 rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
-          />
-          <span className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
-            <Coins className="h-3.5 w-3.5 text-emerald-600" />
-            Live Fetch Stores:
-          </span>
-          {LIVE_PLATFORM_OPTIONS.map((p) => {
-            const checked = selectedLivePlatforms.includes(p.key)
-            return (
+        {/* Category and platform sections */}
+        <div className="mt-3 border-t border-slate-100 pt-3">
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <span className="mr-1 text-xs font-bold text-slate-700">E-Commerce</span>
+              {ECOMMERCE_PLATFORM_OPTIONS.map((platform) => {
+                const checked = selectedLivePlatforms.includes(platform.key)
+                return (
+                  <button
+                    key={platform.key}
+                    type="button"
+                    onClick={() => togglePlatform(platform.key)}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                      checked
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'
+                    }`}
+                  >
+                    {platform.label}
+                  </button>
+                )
+              })}
               <button
-                key={p.key}
                 type="button"
-                onClick={() => togglePlatform(p.key)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                  checked
-                    ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                    : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
-                }`}
+                onClick={() => setSelectedLivePlatforms(['amazon', 'flipkart'])}
+                className="ml-auto rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
               >
-                {p.label}
+                Select All
               </button>
-            )
-          })}
-          <button
-            type="button"
-            onClick={() => setSelectedLivePlatforms(['amazon', 'flipkart'])}
-            className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-200"
-          >
-            E-Commerce (2 cr)
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedLivePlatforms(['blinkit', 'zepto', 'instamart'])}
-            className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-200"
-          >
-            Quick-Comm (3 cr)
-          </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <span className="mr-1 text-xs font-bold text-slate-700">Quick Commerce</span>
+              {QUICK_COMMERCE_PLATFORM_OPTIONS.map((platform) => {
+                const checked = selectedLivePlatforms.includes(platform.key)
+                return (
+                  <button
+                    key={platform.key}
+                    type="button"
+                    onClick={() => togglePlatform(platform.key)}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                      checked
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'
+                    }`}
+                  >
+                    {platform.label}
+                  </button>
+                )
+              })}
+              <button
+                type="button"
+                onClick={() => setSelectedLivePlatforms(['blinkit', 'zepto', 'instamart'])}
+                className="ml-auto rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+              >
+                Select All
+              </button>
+            </div>
+          </div>
+
         </div>
 
         {data && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+          <div className="mt-3 flex items-center gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
             <span className="font-semibold text-slate-700">{data.message}</span>
             {data.cache_hit && query.trim() && (
               <button
@@ -259,17 +307,22 @@ export function SearchResultsPage() {
                 className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
               >
                 <RefreshCw className="h-3 w-3" />
-                Force Refresh ({estimatedCreditCost} cr)
+                Force Refresh
               </button>
             )}
-            <div className="ml-auto flex flex-wrap gap-1.5">
-              {data.retailer_statuses.map((s) => (
-                <span key={s.retailer} className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-0.5">
-                  <span className="font-medium">{s.display_name}:</span>
-                  <IntegrationBadge status={s.status} />
-                </span>
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              aria-label="Filter by category"
+              className="ml-auto w-44 shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none"
+            >
+              <option value="">All Categories</option>
+              {categoryOptions.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
               ))}
-            </div>
+            </select>
           </div>
         )}
       </form>
@@ -308,18 +361,6 @@ export function SearchResultsPage() {
         </div>
       )}
 
-      {data && data.live_connector_errors.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-          <p className="font-semibold">Some active connectors reported errors during live query:</p>
-          <ul className="mt-1 list-disc pl-5">
-            {data.live_connector_errors.map((e) => (
-              <li key={e.retailer}>
-                {e.retailer}: {e.error}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -327,7 +368,7 @@ export function SearchResultsPage() {
             <div key={i} className="h-56 animate-pulse rounded-2xl bg-slate-200" />
           ))}
         </div>
-      ) : data && data.results.length === 0 ? (
+      ) : data && displayedResults.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <h3 className="text-base font-bold text-slate-900">No Matching Products Found</h3>
           <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">{data.message}</p>
@@ -349,7 +390,7 @@ export function SearchResultsPage() {
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {data?.results.map((product) => (
+          {displayedResults.map((product) => (
             <Link
               key={product.id}
               to={`/products/${product.id}`}
