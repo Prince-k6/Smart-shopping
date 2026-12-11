@@ -135,10 +135,17 @@ async def search_products(
 
     active_count = sum(1 for s in retailer_statuses if s.status.value == "ACTIVE")
     if not summaries:
+        if active_count == len(retailer_statuses):
+            availability_note = "All retailer integrations are active, but no verified product was returned for this search."
+        else:
+            inactive_count = len(retailer_statuses) - active_count
+            availability_note = (
+                f"{active_count} of {len(retailer_statuses)} retailer integrations are active; "
+                f"{inactive_count} are awaiting credentials or unavailable."
+            )
         msg = (
-            f"No verified products matched '{clean_query}'. "
-            f"{active_count} of 6 retailer APIs are currently active; others are awaiting credentials "
-            f"or unavailable. You can record observed prices or import observations directly."
+            f"No verified products matched '{clean_query}'. {availability_note} "
+            "You can record observed prices or import observations directly."
         )
     else:
         msg = f"Found {len(summaries)} canonical product(s) from verified/stored listings."

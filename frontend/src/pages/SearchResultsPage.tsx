@@ -53,7 +53,16 @@ export function SearchResultsPage() {
         setData(res)
       } catch (err: unknown) {
         const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-        setError(msg || 'Failed to search products.')
+        const code = (err as { code?: string })?.code
+        if (code === 'ECONNABORTED' || code === 'ETIMEDOUT') {
+          setError(
+            live
+              ? 'Live search is taking longer than expected. The provider may still be processing it; wait before trying again.'
+              : 'The local search took too long. Please try again.'
+          )
+        } else {
+          setError(msg || 'Failed to search products.')
+        }
       } finally {
         setLoading(false)
       }

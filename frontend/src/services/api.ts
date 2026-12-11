@@ -252,6 +252,9 @@ export const api = {
   ) =>
     apiClient
       .get<SearchResponse>('/search', {
+        // Live searches can take up to 25 seconds in the backend HTTP client.
+        // Leave enough time for the backend to finish and return partial results.
+        timeout: options?.live ? 35_000 : 15_000,
         params: {
           q,
           live: options?.live ?? false,
