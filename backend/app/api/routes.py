@@ -2,14 +2,15 @@
 
 import csv
 import io
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from sqlalchemy import func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from backend.app.api.deps import get_current_user
+from backend.app.core.config import get_settings
 from backend.app.database.session import get_db
 from backend.app.integrations.base import IntegrationStatusInfo, NormalizedListing
 from backend.app.integrations.quickcommerce_client import (
@@ -18,11 +19,14 @@ from backend.app.integrations.quickcommerce_client import (
     has_quickcommerce_key,
 )
 from backend.app.integrations.registry import registry
-from backend.app.models.entities import Product, User
+from backend.app.models.entities import PriceObservation, Product, RetailerListing, SearchCache, User
 from backend.app.schemas.api import (
     AlertOut,
     BulkObservationImportRequest,
+    DealScoreOut,
+    DealsFeedResponse,
     ForecastOut,
+    LookalikeProductOut,
     ObservationCreateRequest,
     ObservationIngestResult,
     OffersComparisonOut,
@@ -31,6 +35,9 @@ from backend.app.schemas.api import (
     ProductHistoryOut,
     RecommendationOut,
     SearchResponse,
+    SpendLensSummaryOut,
+    SpendRecordCreateRequest,
+    SpendRecordOut,
     TokenResponse,
     UrlLookupRequest,
     UrlLookupResponse,
@@ -42,6 +49,11 @@ from backend.app.schemas.api import (
     WatchlistUpdateRequest,
 )
 from backend.app.services.auth_service import authenticate_user, register_user
+from backend.app.services.deal_score_service import (
+    compute_deal_score,
+    get_hot_deals_feed,
+    get_lookalike_products,
+)
 from backend.app.services.historical_service import compute_product_analytics, get_product_history
 from backend.app.services.ml_forecasting_service import run_product_forecast
 from backend.app.services.notification_service import list_user_alerts, mark_alert_read
@@ -50,6 +62,11 @@ from backend.app.services.price_persistence_service import persist_listing_and_o
 from backend.app.services.recommendation_service import get_product_recommendation
 from backend.app.services.retailer_service import sync_and_list_statuses
 from backend.app.services.search_service import build_product_summary, search_products
+from backend.app.services.spend_lens_service import (
+    create_spend_record,
+    delete_spend_record,
+    get_spend_lens_summary,
+)
 from backend.app.services.watchlist_service import (
     delete_watchlist_item,
     list_watchlist,
@@ -127,12 +144,24 @@ def list_integrations(db: Session = Depends(get_db)) -> list[IntegrationStatusIn
 
 
 @router.get("/integrations/credits")
-async def get_quickcommerce_credits() -> dict[str, object]:
+async def get_quickcommerce_credits(db: Session = Depends(get_db)) -> dict[str, object]:
+    cached_queries = db.scalar(select(func.count(SearchCache.id))) or 0
+    cached_credits = db.scalar(select(func.coalesce(func.sum(SearchCache.credits_cost), 0))) or 0
+    cache_stats = {
+        "cached_queries": int(cached_queries),
+        "cached_credits_tracked": int(cached_credits),
+        "cache_ttl_hours": get_settings().qc_cache_ttl_hours,
+    }
     if not has_quickcommerce_key():
-        return {"configured": False, "credits": None, "message": "QUICKCOMMERCE_API_KEY not configured."}
+        return {
+            "configured": False,
+            "credits": None,
+            "cache_stats": cache_stats,
+            "message": "QUICKCOMMERCE_API_KEY not configured.",
+        }
     try:
         data = await QuickCommerceClient.get_credits()
-        return {"configured": True, "credits": data}
+        return {"configured": True, "credits": data, "cache_stats": cache_stats}
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -168,6 +197,42 @@ async def lookup_product_by_url(
             detail=f"Unsupported or unrecognized platform URL (resolved={resolved}).",
         )
 
+    # Check if this item was already fetched recently in SQLite (saves 1 credit)
+    if not payload.force_refresh:
+        existing_listing = db.scalar(
+            select(RetailerListing).where(
+                RetailerListing.retailer == retailer_key,
+                RetailerListing.external_product_id == item_id,
+            )
+        )
+        if existing_listing is not None:
+            latest_obs = db.scalar(
+                select(PriceObservation)
+                .where(PriceObservation.listing_id == existing_listing.id)
+                .order_by(desc(PriceObservation.collected_at), desc(PriceObservation.id))
+                .limit(1)
+            )
+            if latest_obs is not None:
+                obs_dt = latest_obs.collected_at
+                if obs_dt.tzinfo is None:
+                    obs_dt = obs_dt.replace(tzinfo=timezone.utc)
+                ttl_cutoff = datetime.now(timezone.utc) - timedelta(hours=get_settings().qc_cache_ttl_hours)
+                if obs_dt >= ttl_cutoff:
+                    return UrlLookupResponse(
+                        retailer=existing_listing.retailer,
+                        product_id=existing_listing.product_id,
+                        listing_id=existing_listing.id,
+                        observation_id=latest_obs.id,
+                        product_name=existing_listing.title,
+                        price=latest_obs.price,
+                        mrp=latest_obs.mrp,
+                        availability=latest_obs.availability,
+                        product_url=existing_listing.product_url,
+                        source=latest_obs.source,
+                        cache_hit=True,
+                        credits_spent=0,
+                    )
+
     try:
         listing = await QuickCommerceClient.get_item(
             retailer_key,
@@ -200,6 +265,8 @@ async def lookup_product_by_url(
         availability=listing.availability,
         product_url=listing.product_url,
         source=listing.source,
+        cache_hit=False,
+        credits_spent=1,
     )
 
 
@@ -221,21 +288,45 @@ async def search_endpoint(
     q: str = Query(default="", description="Product name, brand, model, or keywords"),
     retailer: Optional[str] = Query(default=None),
     category: Optional[str] = Query(default=None),
+    platforms: Optional[str] = Query(default=None, description="Comma-separated platforms for live fetch"),
     live: bool = Query(default=True, description="Query active live connectors when true"),
+    force_refresh: bool = Query(default=False, description="Bypass SQLite cache and fetch fresh live data"),
     lat: Optional[float] = Query(default=None),
     lon: Optional[float] = Query(default=None),
     pincode: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
 ) -> SearchResponse:
+    platform_list = [p.strip().lower() for p in platforms.split(",") if p.strip()] if platforms else None
     return await search_products(
         db=db,
         query=q,
         retailer=retailer,
         category=category,
+        platforms=platform_list,
         run_live_connectors=live,
+        force_refresh=force_refresh,
         lat=lat,
         lon=lon,
         pincode=pincode,
+    )
+
+
+@router.get("/deals", response_model=DealsFeedResponse)
+def get_deals_feed(
+    category: Optional[str] = Query(default=None),
+    retailer: Optional[str] = Query(default=None),
+    multi_store_only: bool = Query(default=False),
+    sort_by: str = Query(default="score"),
+    limit: int = Query(default=24, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> DealsFeedResponse:
+    return get_hot_deals_feed(
+        db=db,
+        category=category,
+        retailer=retailer,
+        multi_store_only=multi_store_only,
+        sort_by=sort_by,
+        limit=limit,
     )
 
 
@@ -293,6 +384,24 @@ def get_product_recommendation_endpoint(
 ) -> RecommendationOut:
     product = _get_product_or_404(db, product_id)
     return get_product_recommendation(db, product)
+
+
+@router.get("/products/{product_id}/deal-score", response_model=DealScoreOut)
+def get_product_deal_score_endpoint(
+    product_id: int, db: Session = Depends(get_db)
+) -> DealScoreOut:
+    product = _get_product_or_404(db, product_id)
+    return compute_deal_score(db, product)
+
+
+@router.get("/products/{product_id}/alternatives", response_model=list[LookalikeProductOut])
+def get_product_alternatives_endpoint(
+    product_id: int,
+    limit: int = Query(default=6, ge=1, le=20),
+    db: Session = Depends(get_db),
+) -> list[LookalikeProductOut]:
+    product = _get_product_or_404(db, product_id)
+    return get_lookalike_products(db, product, limit=limit)
 
 
 # --- User-Provided Observations & Feed Import ---
@@ -492,3 +601,33 @@ def mark_alert_as_read(
         is_read=alert.is_read,
         created_at=alert.created_at,
     )
+
+
+# --- Spend Lens ---
+
+@router.get("/spend-lens", response_model=SpendLensSummaryOut)
+def get_spend_lens(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> SpendLensSummaryOut:
+    return get_spend_lens_summary(db, current_user.id)
+
+
+@router.post("/spend-lens", response_model=SpendRecordOut, status_code=status.HTTP_201_CREATED)
+def add_spend_lens_record(
+    payload: SpendRecordCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> SpendRecordOut:
+    return create_spend_record(db, current_user.id, payload)
+
+
+@router.delete("/spend-lens/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_spend_lens_record(
+    record_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    deleted = delete_spend_record(db, current_user.id, record_id)
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spend record not found.")

@@ -6,7 +6,10 @@ const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('pricelens_token')
+  const token =
+    typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function'
+      ? localStorage.getItem('pricelens_token')
+      : null
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -96,6 +99,100 @@ export interface SearchResponse {
   retailer_statuses: IntegrationStatusInfo[]
   live_connector_errors: Array<{ retailer: string; status: string; error: string }>
   message: string
+  cache_hit?: boolean
+  credits_spent?: number
+  cached_at?: string | null
+  queried_platforms?: string[]
+}
+
+export interface DealScoreOut {
+  product_id: number
+  score: number
+  verdict: string
+  discount_vs_mrp_pct: number | null
+  vs_average_pct: number | null
+  vs_lowest_pct: number | null
+  cross_store_savings: number | null
+  is_fake_discount_suspected: boolean
+  reasons: string[]
+}
+
+export interface HotDealItem {
+  product_id: number
+  canonical_name: string
+  brand: string | null
+  category: string | null
+  variant: string | null
+  image_url: string | null
+  best_retailer: string
+  best_retailer_display: string
+  best_price: number
+  mrp: number | null
+  discount_pct: number | null
+  highest_store_price: number | null
+  cross_store_savings: number | null
+  offer_count: number
+  retailers: string[]
+  deal_score: number
+  verdict: string
+  product_url: string
+}
+
+export interface DealsFeedResponse {
+  total_deals: number
+  multi_store_count: number
+  deals: HotDealItem[]
+}
+
+export interface LookalikeProductOut {
+  product_id: number
+  canonical_name: string
+  brand: string | null
+  variant: string | null
+  category: string | null
+  image_url: string | null
+  lowest_current_price: number | null
+  cheapest_retailer: string | null
+  offer_count: number
+  price_difference: number | null
+  similarity_reason: string
+}
+
+export interface SpendRecordCreatePayload {
+  retailer: string
+  item_title: string
+  category?: string
+  amount_paid: number
+  mrp?: number
+  product_id?: number
+  purchased_at?: string
+  notes?: string
+}
+
+export interface SpendRecordOut {
+  id: number
+  product_id: number | null
+  retailer: string
+  item_title: string
+  category: string | null
+  amount_paid: number
+  mrp: number | null
+  savings: number
+  purchased_at: string
+  notes: string | null
+  created_at: string
+}
+
+export interface SpendLensSummaryOut {
+  total_spent: number
+  total_mrp: number
+  total_saved: number
+  order_count: number
+  average_order_value: number
+  by_retailer: Array<{ retailer: string; display_name: string; spent: number; saved: number; orders: number }>
+  by_category: Array<{ category: string; spent: number; saved: number; orders: number }>
+  by_month: Array<{ month: string; spent: number; saved: number; orders: number }>
+  records: SpendRecordOut[]
 }
 
 export interface HistoryPoint {
@@ -226,20 +323,30 @@ export interface UrlLookupResponse {
   availability: string
   product_url: string
   source: string
+  cache_hit?: boolean
+  credits_spent?: number
 }
 
 export const api = {
   health: () => apiClient.get<{ status: string }>('/health').then((r) => r.data),
   getIntegrations: () => apiClient.get<IntegrationStatusInfo[]>('/integrations').then((r) => r.data),
   getCredits: () =>
-    apiClient.get<{ configured: boolean; credits: Record<string, unknown> | null; message?: string }>('/integrations/credits').then((r) => r.data),
-  lookupUrl: (url: string, lat?: number, lon?: number, pincode?: string) =>
+    apiClient
+      .get<{
+        configured: boolean
+        credits: Record<string, unknown> | null
+        cache_stats?: { cached_queries: number; cached_credits_tracked: number; cache_ttl_hours: number }
+        message?: string
+      }>('/integrations/credits')
+      .then((r) => r.data),
+  lookupUrl: (url: string, lat?: number, lon?: number, pincode?: string, forceRefresh = false) =>
     apiClient
       .post<UrlLookupResponse>('/integrations/lookup-url', {
         url,
         ...(lat !== undefined ? { lat } : {}),
         ...(lon !== undefined ? { lon } : {}),
         ...(pincode ? { pincode } : {}),
+        ...(forceRefresh ? { force_refresh: true } : {}),
       })
       .then((r) => r.data),
   getCategories: () =>
@@ -248,7 +355,14 @@ export const api = {
     q: string,
     retailer?: string,
     category?: string,
-    options?: { live?: boolean; lat?: number; lon?: number; pincode?: string }
+    options?: {
+      live?: boolean
+      forceRefresh?: boolean
+      platforms?: string[]
+      lat?: number
+      lon?: number
+      pincode?: string
+    }
   ) =>
     apiClient
       .get<SearchResponse>('/search', {
@@ -258,6 +372,10 @@ export const api = {
         params: {
           q,
           live: options?.live ?? false,
+          ...(options?.forceRefresh ? { force_refresh: true } : {}),
+          ...(options?.platforms && options.platforms.length > 0
+            ? { platforms: options.platforms.join(',') }
+            : {}),
           ...(retailer ? { retailer } : {}),
           ...(category ? { category } : {}),
           ...(options?.lat !== undefined ? { lat: options.lat } : {}),
@@ -266,6 +384,17 @@ export const api = {
         },
       })
       .then((r) => r.data),
+  getDeals: (params?: {
+    category?: string
+    retailer?: string
+    multi_store_only?: boolean
+    sort_by?: 'score' | 'savings' | 'discount'
+    limit?: number
+  }) => apiClient.get<DealsFeedResponse>('/deals', { params }).then((r) => r.data),
+  getProductDealScore: (id: number) =>
+    apiClient.get<DealScoreOut>(`/products/${id}/deal-score`).then((r) => r.data),
+  getProductAlternatives: (id: number, limit = 6) =>
+    apiClient.get<LookalikeProductOut[]>(`/products/${id}/alternatives`, { params: { limit } }).then((r) => r.data),
   getProductDetail: (id: number) => apiClient.get<ProductDetail>(`/products/${id}`).then((r) => r.data),
   getProductOffers: (id: number) =>
     apiClient.get<OffersComparison>(`/products/${id}/offers`).then((r) => r.data),
@@ -303,4 +432,8 @@ export const api = {
     apiClient.get<AlertItem[]>('/alerts', { params: { unread_only: unreadOnly } }).then((r) => r.data),
   markAlertRead: (id: number, isRead = true) =>
     apiClient.patch<AlertItem>(`/alerts/${id}/read`, null, { params: { is_read: isRead } }).then((r) => r.data),
+  getSpendLens: () => apiClient.get<SpendLensSummaryOut>('/spend-lens').then((r) => r.data),
+  addSpendRecord: (payload: SpendRecordCreatePayload) =>
+    apiClient.post<SpendRecordOut>('/spend-lens', payload).then((r) => r.data),
+  deleteSpendRecord: (id: number) => apiClient.delete(`/spend-lens/${id}`),
 }

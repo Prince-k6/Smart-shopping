@@ -10,8 +10,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { HistoryPoint } from '../services/api'
 import { formatINR } from '../components/StatusBadge'
+import { HistoryPoint } from '../services/api'
 
 const RETAILER_COLORS: Record<string, string> = {
   amazon: '#f97316',
@@ -26,6 +26,8 @@ interface Props {
   points: HistoryPoint[]
   retailers: string[]
   lowestPrice: number | null
+  highestPrice?: number | null
+  averagePrice?: number | null
   currentPrice: number | null
   selectedDays: number | undefined
   onSelectDays: (days: number | undefined) => void
@@ -35,6 +37,8 @@ export function PriceHistoryChart({
   points,
   retailers,
   lowestPrice,
+  highestPrice,
+  averagePrice,
   currentPrice,
   selectedDays,
   onSelectDays,
@@ -69,9 +73,9 @@ export function PriceHistoryChart({
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-slate-900">Recorded Historical Price Movement</h3>
+          <h3 className="text-base font-bold text-slate-900">Buyhatke-Style Price History Graph</h3>
           <p className="text-xs text-slate-500">
-            Strictly plotted from timestamped observations stored in SQLite ({points.length} data points).
+            Strictly plotted from real timestamped observations stored in SQLite ({points.length} data point(s)).
           </p>
         </div>
         <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
@@ -82,13 +86,33 @@ export function PriceHistoryChart({
               onClick={() => onSelectDays(p.value)}
               className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                 selectedDays === p.value
-                  ? 'bg-white text-brand-700 shadow-sm'
+                  ? 'bg-emerald-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               {p.label}
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* Buyhatke Price Graph Summary Strip */}
+      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="rounded-xl bg-emerald-50 px-3 py-2">
+          <div className="text-[11px] font-semibold text-emerald-700">Lowest Price</div>
+          <div className="text-sm font-extrabold text-emerald-900">{formatINR(lowestPrice)}</div>
+        </div>
+        <div className="rounded-xl bg-slate-50 px-3 py-2">
+          <div className="text-[11px] font-semibold text-slate-500">Average Price</div>
+          <div className="text-sm font-extrabold text-slate-900">{formatINR(averagePrice)}</div>
+        </div>
+        <div className="rounded-xl bg-rose-50 px-3 py-2">
+          <div className="text-[11px] font-semibold text-rose-700">Highest Price</div>
+          <div className="text-sm font-extrabold text-rose-900">{formatINR(highestPrice)}</div>
+        </div>
+        <div className="rounded-xl bg-blue-50 px-3 py-2">
+          <div className="text-[11px] font-semibold text-blue-700">Current Best</div>
+          <div className="text-sm font-extrabold text-blue-900">{formatINR(currentPrice)}</div>
         </div>
       </div>
 
@@ -161,8 +185,8 @@ export function PriceHistoryChart({
                   name={ret}
                   stroke={RETAILER_COLORS[ret] || '#334155'}
                   strokeWidth={2.5}
-                  dot={{ r: 3 }}
-                  activeDot={{ r: 5 }}
+                  dot={{ r: 4 }}
+                  activeDot={{ r: 6 }}
                   connectNulls
                 />
               ))}

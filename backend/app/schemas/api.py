@@ -127,6 +127,10 @@ class SearchResponse(BaseModel):
     retailer_statuses: list[IntegrationStatusInfo]
     live_connector_errors: list[dict[str, str]] = Field(default_factory=list)
     message: str
+    cache_hit: bool = False
+    credits_spent: int = 0
+    cached_at: Optional[datetime] = None
+    queried_platforms: list[str] = Field(default_factory=list)
 
 
 # --- Historical Analytics, ML Prediction, Recommendation ---
@@ -244,6 +248,7 @@ class UrlLookupRequest(BaseModel):
     lat: Optional[float] = None
     lon: Optional[float] = None
     pincode: Optional[str] = None
+    force_refresh: bool = False
 
 
 class UrlLookupResponse(BaseModel):
@@ -257,4 +262,100 @@ class UrlLookupResponse(BaseModel):
     availability: str
     product_url: str
     source: str
+    cache_hit: bool = False
+    credits_spent: int = 0
+
+
+# --- Buyhatke-Inspired Intelligence: Deal Score, Hot Deals, Lookalike, Spend Lens ---
+
+class DealScoreOut(BaseModel):
+    product_id: int
+    score: int
+    verdict: str
+    discount_vs_mrp_pct: Optional[float] = None
+    vs_average_pct: Optional[float] = None
+    vs_lowest_pct: Optional[float] = None
+    cross_store_savings: Optional[float] = None
+    is_fake_discount_suspected: bool = False
+    reasons: list[str] = Field(default_factory=list)
+
+
+class HotDealItem(BaseModel):
+    product_id: int
+    canonical_name: str
+    brand: Optional[str] = None
+    category: Optional[str] = None
+    variant: Optional[str] = None
+    image_url: Optional[str] = None
+    best_retailer: str
+    best_retailer_display: str
+    best_price: float
+    mrp: Optional[float] = None
+    discount_pct: Optional[float] = None
+    highest_store_price: Optional[float] = None
+    cross_store_savings: Optional[float] = None
+    offer_count: int
+    retailers: list[str] = Field(default_factory=list)
+    deal_score: int
+    verdict: str
+    product_url: str
+
+
+class DealsFeedResponse(BaseModel):
+    total_deals: int
+    multi_store_count: int
+    deals: list[HotDealItem]
+
+
+class LookalikeProductOut(BaseModel):
+    product_id: int
+    canonical_name: str
+    brand: Optional[str] = None
+    variant: Optional[str] = None
+    category: Optional[str] = None
+    image_url: Optional[str] = None
+    lowest_current_price: Optional[float] = None
+    cheapest_retailer: Optional[str] = None
+    offer_count: int = 0
+    price_difference: Optional[float] = None
+    similarity_reason: str
+
+
+class SpendRecordCreateRequest(BaseModel):
+    retailer: str = Field(..., min_length=2, max_length=64)
+    item_title: str = Field(..., min_length=2, max_length=500)
+    category: Optional[str] = None
+    amount_paid: float = Field(..., gt=0)
+    mrp: Optional[float] = Field(default=None, gt=0)
+    product_id: Optional[int] = None
+    purchased_at: Optional[datetime] = None
+    notes: Optional[str] = None
+
+
+class SpendRecordOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    product_id: Optional[int] = None
+    retailer: str
+    item_title: str
+    category: Optional[str] = None
+    amount_paid: float
+    mrp: Optional[float] = None
+    savings: float
+    purchased_at: datetime
+    notes: Optional[str] = None
+    created_at: datetime
+
+
+class SpendLensSummaryOut(BaseModel):
+    total_spent: float
+    total_mrp: float
+    total_saved: float
+    order_count: int
+    average_order_value: float
+    by_retailer: list[dict[str, Any]] = Field(default_factory=list)
+    by_category: list[dict[str, Any]] = Field(default_factory=list)
+    by_month: list[dict[str, Any]] = Field(default_factory=list)
+    records: list[SpendRecordOut] = Field(default_factory=list)
 

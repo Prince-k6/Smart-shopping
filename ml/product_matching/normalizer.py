@@ -6,14 +6,18 @@ import unicodedata
 BRAND_ALIASES: dict[str, str] = {
     "1+": "oneplus",
     "one plus": "oneplus",
+    "nord": "oneplus",
     "iphone": "apple",
     "ipad": "apple",
     "macbook": "apple",
     "airpods": "apple",
     "galaxy": "samsung",
+    "pixel": "google",
+    "narzo": "realme",
     "redmi": "xiaomi",
     "poco": "poco",
     "realme": "realme",
+    "iqoo": "iqoo",
     "boat": "boat",
     "jbl": "jbl",
     "sony": "sony",
@@ -54,17 +58,19 @@ NOISE_WORDS = {
 
 def normalize_units(text: str) -> str:
     """Standardize storage, RAM, weight, volume, and screen size units."""
-    # Normalize storage/RAM formats like "256 GB" -> "256gb", "1 TB" -> "1024gb" or "1tb"
+    # Normalize storage/RAM formats like "256 GB" -> "256gb", "1 TB" -> "1024gb"
     text = re.sub(r"\b(\d+(?:\.\d+)?)\s*tb\b", lambda m: f"{int(float(m.group(1)) * 1024)}gb", text)
     text = re.sub(r"\b(\d+)\s*gb\b", r"\1gb", text)
     text = re.sub(r"\b(\d+)\s*mb\b", r"\1mb", text)
 
-    # Normalize slash notation like "8gb/256gb" or "8/256gb" -> "8gb ram 256gb"
+    # Normalize slash/plus RAM+Storage notation like "8gb/256gb", "8/256gb", "8gb+256gb", "8gb + 256gb"
     text = re.sub(
-        r"\b(\d{1,2})\s*(?:gb)?\s*/\s*(\d{2,4})gb\b",
+        r"\b(\d{1,2})\s*(?:gb)?\s*[+/]\s*(\d{2,4})gb\b",
         r"\1gb ram \2gb",
         text,
     )
+    # Normalize "ce 3" -> "ce3", "ce 4" -> "ce4", etc.
+    text = re.sub(r"\bce\s+(\d+)\b", r"ce\1", text)
 
     # Weight and volume for groceries / quick-commerce
     text = re.sub(
@@ -90,10 +96,11 @@ def normalize_text(text: str, remove_noise: bool = False) -> str:
     if not text:
         return ""
     text = unicodedata.normalize("NFKC", text).lower()
-    # Replace separators with spaces, preserving alphanumeric and decimal points inside numbers
-    text = re.sub(r"[(),\[\]{}|:;_]+", " ", text)
+    # Replace separators and quotes/primes with spaces, preserving alphanumeric, +, / for RAM+storage, and decimal points inside numbers
+    text = re.sub(r"[(),\[\]{}|:;_&'’\"″“”]+", " ", text)
     text = re.sub(r"(?<!\d)[./-]|[-/](?!\d)", " ", text)
     text = normalize_units(text)
+    text = re.sub(r"[+/]+", " ", text)
 
     # Standardize known brand aliases at word boundaries
     for alias, canonical in BRAND_ALIASES.items():

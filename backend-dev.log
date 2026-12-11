@@ -23,3 +23,51 @@ INFO:     127.0.0.1:58024 - "GET /api/watchlist HTTP/1.1" 200 OK
 INFO:     127.0.0.1:56615 - "GET /api/alerts?unread_only=false HTTP/1.1" 200 OK
 INFO:     127.0.0.1:61317 - "GET /api/alerts?unread_only=false HTTP/1.1" 200 OK
 INFO:     127.0.0.1:61316 - "GET /api/watchlist HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53969 - "GET /api/integrations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51520 - "GET /api/integrations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53970 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64556 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56924 - "GET /api/integrations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56925 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58448 - "GET /api/watchlist HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54971 - "GET /api/alerts?unread_only=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49960 - "GET /api/alerts?unread_only=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55107 - "GET /api/watchlist HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56840 - "GET /api/categories HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56839 - "GET /api/integrations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64952 - "GET /api/categories HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61182 - "GET /api/integrations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60333 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57002 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54708 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:54709 - "GET /api/user/profile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49697 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:59229 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:49698 - "GET /api/user/profile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49413 - "GET /api/user/profile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62396 - "GET /api/user/profile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55568 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:55567 - "GET /api/user/profile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59640 - "GET /api/user/profile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53720 - "GET /api/user/profile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53723 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:65492 - "GET /api/alerts?unread_only=false HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:65491 - "GET /api/watchlist HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:62227 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:55555 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61856 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55554 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60023 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61830 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61833 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60463 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62630 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51695 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49353 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51694 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64732 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56897 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52824 - "GET /api/search?q=&live=false&lat=12.9116&lon=77.6389&pincode=560102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56896 - "GET /api/integrations/credits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64979 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64979 - "GET /api/deals?limit=1 HTTP/1.1" 404 Not Found

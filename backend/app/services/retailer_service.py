@@ -85,22 +85,48 @@ async def _run_connector_search(
         return connector.retailer_key, IntegrationState.ERROR, [], f"{type(exc).__name__}: {exc}"
 
 
+def get_target_qc_platforms(
+    retailer_filter: Optional[str] = None,
+    platforms: Optional[list[str]] = None,
+) -> list[str]:
+    """Return the active QuickCommerceAPI-searchable platform keys for a search request."""
+    all_connectors = registry.all()
+    if retailer_filter:
+        key = retailer_filter.strip().lower()
+        all_connectors = [c for c in all_connectors if c.retailer_key == key]
+    elif platforms:
+        allowed = {p.strip().lower() for p in platforms if p.strip()}
+        all_connectors = [c for c in all_connectors if c.retailer_key in allowed]
+
+    keys: list[str] = []
+    for connector in all_connectors:
+        if connector.get_integration_status().status == IntegrationState.ACTIVE and _is_qc_searchable(connector):
+            keys.append(connector.retailer_key)
+    return keys
+
+
 async def search_active_connectors(
     db: Session,
     query: str,
     retailer_filter: Optional[str] = None,
+    platforms: Optional[list[str]] = None,
     lat: Optional[float] = None,
     lon: Optional[float] = None,
     pincode: Optional[str] = None,
-) -> tuple[list[NormalizedListing], list[dict[str, str]]]:
+    skip_qc_connectors: bool = False,
+) -> tuple[list[NormalizedListing], list[dict[str, str]], list[str]]:
     """
     Query active connectors concurrently without letting one failure break others.
     Batches QuickCommerceAPI-backed searchable connectors via /v1/groupsearch when active.
+    Returns: (listings, errors, queried_qc_platform_keys)
     """
     all_connectors = registry.all()
     if retailer_filter:
         key = retailer_filter.strip().lower()
         all_connectors = [c for c in all_connectors if c.retailer_key == key]
+    elif platforms:
+        allowed = {p.strip().lower() for p in platforms if p.strip()}
+        all_connectors = [c for c in all_connectors if c.retailer_key in allowed]
 
     qc_group_keys: list[str] = []
     direct_connectors: list[BaseRetailerConnector] = []
@@ -110,7 +136,8 @@ async def search_active_connectors(
         if status_info.status != IntegrationState.ACTIVE:
             direct_connectors.append(connector)
         elif _is_qc_searchable(connector):
-            qc_group_keys.append(connector.retailer_key)
+            if not skip_qc_connectors:
+                qc_group_keys.append(connector.retailer_key)
         elif isinstance(connector, QuickCommercePlatformConnector) and not connector.supports_keyword_search:
             # Croma supports /v1/item lookup, not keyword search
             continue
@@ -191,4 +218,4 @@ async def search_active_connectors(
             row.error_message = err_msg
 
     db.commit()
-    return all_listings, errors
+    return all_listings, errors, qc_group_keys

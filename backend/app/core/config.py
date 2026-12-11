@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     # QuickCommerceAPI (https://quickcommerceapi.com/)
     quickcommerce_api_key: str = ""
     quickcommerce_base_url: str = "https://api.quickcommerceapi.com"
+    qc_cache_ttl_hours: int = 12
     default_lat: float = 12.9116
     default_lon: float = 77.6389
     default_pincode: str = "560102"

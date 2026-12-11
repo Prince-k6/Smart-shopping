@@ -8,6 +8,7 @@ export function IntegrationsPage() {
   const [creditsInfo, setCreditsInfo] = useState<{
     configured: boolean
     credits: Record<string, unknown> | null
+    cache_stats?: { cached_queries: number; cached_credits_tracked: number; cache_ttl_hours: number }
   } | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -60,9 +61,15 @@ export function IntegrationsPage() {
             <h2 className="text-sm font-bold text-slate-900">QuickCommerceAPI Gateway</h2>
             <p className="text-xs text-slate-500">
               {creditsInfo?.configured
-                ? 'QUICKCOMMERCE_API_KEY is configured in .env.'
+                ? 'QUICKCOMMERCE_API_KEY is configured in .env. SQLite SearchCache prevents duplicate credit burns.'
                 : 'Add QUICKCOMMERCE_API_KEY in .env (100 free credits on quickcommerceapi.com, no card required).'}
             </p>
+            {creditsInfo?.cache_stats && (
+              <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                SQLite Cache: {creditsInfo.cache_stats.cached_queries} cached query group(s) •{' '}
+                {creditsInfo.cache_stats.cache_ttl_hours}h TTL protection
+              </p>
+            )}
           </div>
         </div>
         {creditsInfo?.configured && availableCredits !== undefined && (

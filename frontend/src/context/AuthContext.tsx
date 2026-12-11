@@ -14,14 +14,31 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
+const safeGetToken = () =>
+  typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function'
+    ? localStorage.getItem('pricelens_token')
+    : null
+
+const safeSetToken = (val: string) => {
+  if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+    localStorage.setItem('pricelens_token', val)
+  }
+}
+
+const safeRemoveToken = () => {
+  if (typeof localStorage !== 'undefined' && typeof localStorage.removeItem === 'function') {
+    localStorage.removeItem('pricelens_token')
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('pricelens_token'))
+  const [token, setToken] = useState<string | null>(() => safeGetToken())
   const [user, setUser] = useState<UserOut | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
   const [unreadAlerts, setUnreadAlerts] = useState<number>(0)
 
   const refreshAlertsCount = useCallback(async () => {
-    if (!localStorage.getItem('pricelens_token')) {
+    if (!safeGetToken()) {
       setUnreadAlerts(0)
       return
     }
@@ -50,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await refreshAlertsCount()
         }
       } catch {
-        localStorage.removeItem('pricelens_token')
+        safeRemoveToken()
         if (active) {
           setToken(null)
           setUser(null)
@@ -67,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string) => {
     const res = await api.login(email, password)
-    localStorage.setItem('pricelens_token', res.access_token)
+    safeSetToken(res.access_token)
     setToken(res.access_token)
     setUser(res.user)
     await refreshAlertsCount()
@@ -75,14 +92,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = async (name: string, email: string, password: string) => {
     const res = await api.register(name, email, password)
-    localStorage.setItem('pricelens_token', res.access_token)
+    safeSetToken(res.access_token)
     setToken(res.access_token)
     setUser(res.user)
     await refreshAlertsCount()
   }
 
   const logout = () => {
-    localStorage.removeItem('pricelens_token')
+    safeRemoveToken()
     setToken(null)
     setUser(null)
     setUnreadAlerts(0)

@@ -4,8 +4,14 @@ import {
   BellPlus,
   BrainCircuit,
   CheckCircle2,
+  Clock,
+  Crown,
   ExternalLink,
+  Layers,
   RefreshCw,
+  ShieldAlert,
+  Sparkles,
+  Wallet,
 } from 'lucide-react'
 import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -14,13 +20,17 @@ import { DecisionBadge, formatINR, IntegrationBadge } from '../components/Status
 import { useAuth } from '../context/AuthContext'
 import {
   api,
+  DealScoreOut,
   ForecastOut,
+  LookalikeProductOut,
   OffersComparison,
   ProductAnalytics,
   ProductDetail,
   ProductHistory,
   RecommendationOut,
 } from '../services/api'
+
+const QUICK_COMMERCE_RETAILERS = new Set(['blinkit', 'zepto', 'instamart'])
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -33,12 +43,16 @@ export function ProductDetailPage() {
   const [analytics, setAnalytics] = useState<ProductAnalytics | null>(null)
   const [forecast, setForecast] = useState<ForecastOut | null>(null)
   const [recommendation, setRecommendation] = useState<RecommendationOut | null>(null)
-  const [days, setDays] = useState<number | undefined>(30)
+  const [dealScore, setDealScore] = useState<DealScoreOut | null>(null)
+  const [alternatives, setAlternatives] = useState<LookalikeProductOut[]>([])
+
+  const [days, setDays] = useState<number | undefined>(undefined)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [targetPrice, setTargetPrice] = useState('')
   const [watchlistMsg, setWatchlistMsg] = useState<string | null>(null)
+  const [spendMsg, setSpendMsg] = useState<string | null>(null)
   const [retraining, setRetraining] = useState(false)
 
   const loadAll = useCallback(async () => {
@@ -50,13 +64,15 @@ export function ProductDetailPage() {
     setLoading(true)
     setError(null)
     try {
-      const [d, comp, hist, ana, pred, rec] = await Promise.all([
+      const [d, comp, hist, ana, pred, rec, ds, alts] = await Promise.all([
         api.getProductDetail(productId),
         api.getProductOffers(productId),
         api.getProductHistory(productId, days),
         api.getProductAnalytics(productId),
         api.getProductPrediction(productId),
         api.getProductRecommendation(productId),
+        api.getProductDealScore(productId),
+        api.getProductAlternatives(productId, 6),
       ])
       setDetail(d)
       setComparison(comp)
@@ -64,6 +80,8 @@ export function ProductDetailPage() {
       setAnalytics(ana)
       setForecast(pred)
       setRecommendation(rec)
+      setDealScore(ds)
+      setAlternatives(alts)
       if (!targetPrice && comp.cheapest_offer?.price) {
         setTargetPrice(String(Math.round(comp.cheapest_offer.price * 0.95)))
       }
@@ -106,15 +124,37 @@ export function ProductDetailPage() {
     }
   }
 
+  const handleLogPurchase = async () => {
+    if (!detail || !comparison?.cheapest_offer?.price) return
+    setSpendMsg(null)
+    try {
+      await api.addSpendRecord({
+        product_id: detail.id,
+        retailer: comparison.cheapest_offer.retailer,
+        item_title: detail.canonical_name,
+        category: detail.category || undefined,
+        amount_paid: comparison.cheapest_offer.price,
+        mrp: comparison.cheapest_offer.mrp || undefined,
+        notes: 'Logged from Product Intelligence page',
+      })
+      setSpendMsg('Logged to your Spend Lens!')
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+      setSpendMsg(msg || 'Sign in to log purchases to Spend Lens.')
+    }
+  }
+
   const handleRetrain = async () => {
     setRetraining(true)
     try {
-      const [pred, rec] = await Promise.all([
+      const [pred, rec, ds] = await Promise.all([
         api.getProductPrediction(productId, true),
         api.getProductRecommendation(productId),
+        api.getProductDealScore(productId),
       ])
       setForecast(pred)
       setRecommendation(rec)
+      setDealScore(ds)
     } finally {
       setRetraining(false)
     }
@@ -145,6 +185,20 @@ export function ProductDetailPage() {
     ...comparison.other_offers,
   ]
 
+  const highestOfferPrice = allOffers.reduce((acc, o) => {
+    const val = o.final_price ?? o.price ?? 0
+    return val > acc ? val : acc
+  }, 0)
+
+  const scoreColor =
+    (dealScore?.score ?? 0) >= 75
+      ? 'bg-emerald-600 text-white'
+      : (dealScore?.score ?? 0) >= 58
+        ? 'bg-teal-600 text-white'
+        : (dealScore?.score ?? 0) >= 42
+          ? 'bg-amber-500 text-white'
+          : 'bg-rose-600 text-white'
+
   return (
     <div className="space-y-6 pb-16">
       <Link to="/search" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
@@ -155,7 +209,7 @@ export function ProductDetailPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
           <div className="flex flex-col gap-5 sm:flex-row">
-            <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-100">
+            <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-50 p-2">
               {detail.image_url ? (
                 <img src={detail.image_url} alt={detail.canonical_name} className="h-full w-full object-contain" />
               ) : (
@@ -165,7 +219,7 @@ export function ProductDetailPage() {
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 {detail.brand && (
-                  <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
+                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
                     {detail.brand}
                   </span>
                 )}
@@ -174,40 +228,67 @@ export function ProductDetailPage() {
                     {detail.category}
                   </span>
                 )}
+                {dealScore && (
+                  <span className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-extrabold ${scoreColor}`}>
+                    <Sparkles className="h-3 w-3" />
+                    Deal Score: {dealScore.score}/100 ({dealScore.verdict})
+                  </span>
+                )}
               </div>
               <h1 className="mt-2 text-2xl font-extrabold text-slate-900">{detail.canonical_name}</h1>
               {detail.variant && <p className="mt-1 text-sm text-slate-600">Variant: {detail.variant}</p>}
 
               {comparison.cheapest_offer ? (
-                <div className="mt-4 flex flex-wrap items-baseline gap-4 rounded-xl bg-emerald-50 p-4">
+                <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                      Lowest Available Verified Offer
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                      Lowest Verified Price
                     </div>
-                    <div className="text-3xl font-extrabold text-emerald-800">
-                      {formatINR(comparison.cheapest_offer.price)}
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-3xl font-extrabold text-emerald-800">
+                        {formatINR(comparison.cheapest_offer.price)}
+                      </span>
+                      {comparison.cheapest_offer.mrp &&
+                        comparison.cheapest_offer.mrp > (comparison.cheapest_offer.price ?? 0) && (
+                          <span className="text-sm text-slate-500 line-through">
+                            {formatINR(comparison.cheapest_offer.mrp)}
+                          </span>
+                        )}
                     </div>
                   </div>
                   <div className="text-sm text-emerald-900">
                     on <span className="font-bold">{comparison.cheapest_offer.retailer_display_name}</span>
                     {comparison.price_spread !== null && comparison.price_spread > 0 && (
-                      <span className="ml-2 text-xs text-emerald-700">
-                        (saves up to {formatINR(comparison.price_spread)})
-                      </span>
+                      <div className="text-xs font-semibold text-emerald-700">
+                        Saves {formatINR(comparison.price_spread)} vs highest store!
+                      </div>
                     )}
                   </div>
-                  <a
-                    href={comparison.cheapest_offer.product_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
-                  >
-                    Visit Store <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  <div className="ml-auto flex flex-wrap items-center gap-2">
+                    {user && (
+                      <button
+                        type="button"
+                        onClick={handleLogPurchase}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-600 bg-white px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                      >
+                        <Wallet className="h-3.5 w-3.5" />
+                        Log to Spend Lens
+                      </button>
+                    )}
+                    <a
+                      href={comparison.cheapest_offer.product_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                    >
+                      Buy on {comparison.cheapest_offer.retailer_display_name} <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
                 </div>
               ) : (
                 <p className="mt-4 text-sm text-slate-500">No verified priced offers available yet.</p>
               )}
+              {spendMsg && <p className="mt-2 text-xs font-semibold text-emerald-700">{spendMsg}</p>}
             </div>
           </div>
         </div>
@@ -215,15 +296,33 @@ export function ProductDetailPage() {
         {/* Watchlist & Target Price Card */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex items-center gap-2">
-            <BellPlus className="h-5 w-5 text-brand-600" />
-            <h2 className="text-base font-bold text-slate-900">Track & Set Target Price</h2>
+            <BellPlus className="h-5 w-5 text-emerald-600" />
+            <h2 className="text-base font-bold text-slate-900">Watch Price & Drop Alerts</h2>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Receive an in-app alert whenever a verified observation drops to or below your target price.
+            Get notified immediately when any tracked store hits or drops below your target price.
           </p>
 
           {user ? (
             <form onSubmit={handleAddWatchlist} className="mt-4 space-y-3">
+              {comparison.cheapest_offer?.price && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setTargetPrice(String(Math.round(comparison.cheapest_offer!.price! * 0.95)))}
+                    className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200"
+                  >
+                    -5% ({formatINR(Math.round(comparison.cheapest_offer.price * 0.95))})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTargetPrice(String(Math.round(comparison.cheapest_offer!.price! * 0.90)))}
+                    className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200"
+                  >
+                    -10% ({formatINR(Math.round(comparison.cheapest_offer.price * 0.90))})
+                  </button>
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold text-slate-700">Target Price (INR)</label>
                 <input
@@ -232,15 +331,15 @@ export function ProductDetailPage() {
                   step="0.01"
                   value={targetPrice}
                   onChange={(e) => setTargetPrice(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
                   required
                 />
               </div>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+                className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
               >
-                Save to Watchlist
+                Watch This Price
               </button>
               {watchlistMsg && (
                 <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
@@ -251,21 +350,55 @@ export function ProductDetailPage() {
             </form>
           ) : (
             <div className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-600">
-              <Link to="/auth" className="font-bold text-brand-600 underline">
+              <Link to="/auth" className="font-bold text-emerald-700 underline">
                 Sign in or create a free account
               </Link>{' '}
-              to add this product to your watchlist and configure target-price alerts.
+              to watch prices, receive drop alerts, and track expenses in Spend Lens.
             </div>
           )}
         </div>
       </div>
 
-      {/* Recommendation + ML Forecast */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Buyhatke Deal Score + Recommendation + ML Forecast */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {dealScore && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900">Buyhatke Deal Score</h2>
+              <span className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${scoreColor}`}>
+                {dealScore.score} / 100
+              </span>
+            </div>
+            <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-500 via-teal-500 to-emerald-600 transition-all"
+                style={{ width: `${dealScore.score}%` }}
+              />
+            </div>
+            <div className="mt-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+              Verdict: {dealScore.verdict}
+            </div>
+            {dealScore.is_fake_discount_suspected && (
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Fake Discount Alert: Claimed MRP discount is high, but price sits above historical average.</span>
+              </div>
+            )}
+            <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
+              {dealScore.reasons.map((r, i) => (
+                <li key={i} className="flex items-start gap-1.5">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <span>{r}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {recommendation && (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-bold text-slate-900">Explainable Buy / Wait Recommendation</h2>
+              <h2 className="text-base font-bold text-slate-900">AI Buy / Wait Verdict</h2>
               <DecisionBadge decision={recommendation.decision} />
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-700">{recommendation.explanation}</p>
@@ -292,8 +425,8 @@ export function ProductDetailPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BrainCircuit className="h-5 w-5 text-brand-600" />
-                <h2 className="text-base font-bold text-slate-900">ML Price Forecasting</h2>
+                <BrainCircuit className="h-5 w-5 text-emerald-600" />
+                <h2 className="text-base font-bold text-slate-900">ML Price Forecast</h2>
               </div>
               <button
                 type="button"
@@ -310,96 +443,39 @@ export function ProductDetailPage() {
               <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
-                  <p className="font-semibold">Forecast Suppressed (Insufficient Data)</p>
+                  <p className="font-semibold">Forecast Suppressed (Honest Data Gate)</p>
                   <p className="mt-1">{forecast.message}</p>
                 </div>
               </div>
             ) : (
               <div className="mt-3 space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-brand-50 p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-emerald-50 p-4">
                   <div>
-                    <div className="text-xs font-semibold text-brand-700">
-                      Next-Step Predicted Price ({forecast.selected_model})
+                    <div className="text-xs font-semibold text-emerald-700">
+                      Predicted ({forecast.selected_model})
                     </div>
-                    <div className="text-2xl font-extrabold text-brand-900">{formatINR(forecast.predicted_price)}</div>
+                    <div className="text-2xl font-extrabold text-emerald-900">{formatINR(forecast.predicted_price)}</div>
                   </div>
-                  <div className="text-right text-xs text-brand-800">
-                    <div>MAE: {formatINR(forecast.mae)} • RMSE: {formatINR(forecast.rmse)}</div>
-                    <div>Baseline MAE: {formatINR(forecast.baseline_mae)}</div>
+                  <div className="text-right text-xs text-emerald-800">
+                    <div>MAE: {formatINR(forecast.mae)}</div>
+                    <div>Baseline: {formatINR(forecast.baseline_mae)}</div>
                   </div>
                 </div>
                 <p className="text-xs text-slate-600">{forecast.message}</p>
-                {forecast.model_evaluations.length > 0 && (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-slate-200 text-slate-500">
-                          <th className="py-1.5">Model</th>
-                          <th className="py-1.5">MAE</th>
-                          <th className="py-1.5">RMSE</th>
-                          <th className="py-1.5">Train / Test</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {forecast.model_evaluations.map((ev) => (
-                          <tr key={ev.model_name} className="border-b border-slate-100">
-                            <td className="py-1.5 font-medium text-slate-800">{ev.model_name}</td>
-                            <td className="py-1.5">{formatINR(ev.mae)}</td>
-                            <td className="py-1.5">{formatINR(ev.rmse)}</td>
-                            <td className="py-1.5">
-                              {ev.train_samples} / {ev.test_samples}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Historical Stats + Chart */}
-      {analytics && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div className="text-xs text-slate-500">Lowest Ever</div>
-            <div className="mt-1 text-base font-bold text-emerald-700">{formatINR(analytics.lowest_price)}</div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div className="text-xs text-slate-500">Highest Ever</div>
-            <div className="mt-1 text-base font-bold text-slate-900">{formatINR(analytics.highest_price)}</div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div className="text-xs text-slate-500">All-Time Avg</div>
-            <div className="mt-1 text-base font-bold text-slate-900">{formatINR(analytics.average_price)}</div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div className="text-xs text-slate-500">7-Day Avg</div>
-            <div className="mt-1 text-base font-bold text-slate-900">{formatINR(analytics.avg_7d)}</div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div className="text-xs text-slate-500">30-Day Avg</div>
-            <div className="mt-1 text-base font-bold text-slate-900">{formatINR(analytics.avg_30d)}</div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div className="text-xs text-slate-500">90-Day Avg</div>
-            <div className="mt-1 text-base font-bold text-slate-900">{formatINR(analytics.avg_90d)}</div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div className="text-xs text-slate-500">Volatility (SD)</div>
-            <div className="mt-1 text-base font-bold text-slate-900">{formatINR(analytics.volatility_std)}</div>
-          </div>
-        </div>
-      )}
-
+      {/* Price History Graph */}
       {history && (
         <PriceHistoryChart
           points={history.points}
           retailers={history.retailers}
           lowestPrice={analytics?.lowest_price ?? null}
+          highestPrice={analytics?.highest_price ?? null}
+          averagePrice={analytics?.average_price ?? null}
           currentPrice={comparison.cheapest_offer?.price ?? null}
           selectedDays={days}
           onSelectDays={handleHistoryPeriod}
@@ -408,59 +484,81 @@ export function ProductDetailPage() {
 
       {/* Cross-Retailer Offer Comparison Table */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-900">Verified Retailer Offer Comparison</h2>
+        <h2 className="text-lg font-bold text-slate-900">Cross-Store Price & Delivery Comparison</h2>
         <p className="mt-1 text-xs text-slate-500">{comparison.coverage_note}</p>
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th className="py-2.5">Retailer</th>
+                <th className="py-2.5">Store</th>
                 <th className="py-2.5">Price</th>
-                <th className="py-2.5">Verified MRP</th>
-                <th className="py-2.5">Delivery</th>
-                <th className="py-2.5">Final Price</th>
+                <th className="py-2.5">MRP & Discount</th>
+                <th className="py-2.5">Delivery Speed</th>
+                <th className="py-2.5">vs Highest Store</th>
                 <th className="py-2.5">Availability</th>
-                <th className="py-2.5">Source & Checked</th>
-                <th className="py-2.5 text-right">Link</th>
+                <th className="py-2.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody>
-              {allOffers.map((offer) => (
-                <tr key={offer.listing_id} className="border-b border-slate-100">
-                  <td className="py-3 font-semibold text-slate-900">{offer.retailer_display_name}</td>
-                  <td className="py-3 font-bold text-slate-900">{formatINR(offer.price)}</td>
-                  <td className="py-3 text-slate-500">
-                    {offer.mrp ? (
-                      <span>
-                        {formatINR(offer.mrp)}
-                        {offer.discount_pct ? ` (-${offer.discount_pct}%)` : ''}
-                      </span>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className="py-3 text-slate-500">
-                    {offer.delivery_charge !== null ? formatINR(offer.delivery_charge) : 'Unknown'}
-                  </td>
-                  <td className="py-3 font-bold text-emerald-700">{formatINR(offer.final_price)}</td>
-                  <td className="py-3 capitalize text-slate-700">{offer.availability.replace('_', ' ')}</td>
-                  <td className="py-3 text-xs text-slate-500">
-                    <div>{offer.source}</div>
-                    <div>{new Date(offer.last_checked_at).toLocaleString('en-IN')}</div>
-                  </td>
-                  <td className="py-3 text-right">
-                    <a
-                      href={offer.product_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-brand-600 hover:bg-brand-50"
-                    >
-                      Open <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </td>
-                </tr>
-              ))}
+              {allOffers.map((offer, idx) => {
+                const offerPrice = offer.final_price ?? offer.price
+                const saveVsHigh =
+                  offerPrice && highestOfferPrice > offerPrice ? highestOfferPrice - offerPrice : null
+                const isQuickComm = QUICK_COMMERCE_RETAILERS.has(offer.retailer)
+                return (
+                  <tr key={offer.listing_id} className={`border-b border-slate-100 ${idx === 0 ? 'bg-emerald-50/40' : ''}`}>
+                    <td className="py-3 font-bold text-slate-900">
+                      <div className="flex items-center gap-1.5">
+                        {idx === 0 && <Crown className="h-4 w-4 text-amber-500" />}
+                        <span>{offer.retailer_display_name}</span>
+                      </div>
+                      <div className="text-[11px] font-normal text-slate-400">
+                        Checked {new Date(offer.last_checked_at).toLocaleString('en-IN')}
+                      </div>
+                    </td>
+                    <td className="py-3 font-extrabold text-slate-900">{formatINR(offer.price)}</td>
+                    <td className="py-3 text-slate-500">
+                      {offer.mrp ? (
+                        <span>
+                          <span className="line-through">{formatINR(offer.mrp)}</span>
+                          {offer.discount_pct ? (
+                            <span className="ml-1.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                              -{offer.discount_pct}%
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="py-3 text-xs">
+                      {isQuickComm ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-900">
+                          <Clock className="h-3 w-3" />
+                          10–20 mins
+                        </span>
+                      ) : (
+                        <span className="text-slate-500">Standard Delivery</span>
+                      )}
+                    </td>
+                    <td className="py-3 text-xs font-bold text-emerald-700">
+                      {saveVsHigh ? `Save ${formatINR(saveVsHigh)}` : idx === 0 ? 'Best Offer' : '—'}
+                    </td>
+                    <td className="py-3 capitalize text-slate-700">{offer.availability.replace('_', ' ')}</td>
+                    <td className="py-3 text-right">
+                      <a
+                        href={offer.product_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                      >
+                        Buy Now <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -481,6 +579,62 @@ export function ProductDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Lookalike & Alternative Variants (Buyhatke Lookalike) */}
+      {alternatives.length > 0 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="mb-4 flex items-center gap-2">
+            <Layers className="h-5 w-5 text-emerald-600" />
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Lookalike & Similar Variants</h2>
+              <p className="text-xs text-slate-500">
+                Real alternatives & variant options from SQLite (0 API credits used).
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {alternatives.map((alt) => (
+              <Link
+                key={alt.product_id}
+                to={`/products/${alt.product_id}`}
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 p-4 transition hover:border-emerald-400 hover:bg-slate-50"
+              >
+                <div className="flex gap-3">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
+                    {alt.image_url ? (
+                      <img src={alt.image_url} alt={alt.canonical_name} className="h-full w-full object-contain" />
+                    ) : (
+                      <span className="text-[10px] font-bold text-slate-400">IMG</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="line-clamp-2 text-xs font-bold text-slate-900 group-hover:text-emerald-700">
+                      {alt.canonical_name}
+                    </h3>
+                    <p className="mt-1 text-[11px] text-slate-500">{alt.similarity_reason}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-baseline justify-between border-t border-slate-100 pt-2">
+                  <span className="text-sm font-extrabold text-emerald-700">
+                    {formatINR(alt.lowest_current_price)}
+                  </span>
+                  {alt.price_difference !== null && (
+                    <span
+                      className={`text-[11px] font-bold ${
+                        alt.price_difference < 0 ? 'text-emerald-700' : 'text-slate-500'
+                      }`}
+                    >
+                      {alt.price_difference < 0
+                        ? `${formatINR(Math.abs(alt.price_difference))} cheaper`
+                        : `+${formatINR(alt.price_difference)}`}
+                    </span>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

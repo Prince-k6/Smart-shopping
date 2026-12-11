@@ -8,7 +8,7 @@ from ml.product_matching.normalizer import BRAND_ALIASES, normalize_text
 
 KNOWN_BRANDS = sorted(set(BRAND_ALIASES.values()) | {
     "apple", "samsung", "oneplus", "xiaomi", "poco", "realme", "vivo", "oppo",
-    "nothing", "motorola", "google", "sony", "jbl", "boat", "bose", "sennheiser",
+    "nothing", "motorola", "google", "iqoo", "sony", "jbl", "boat", "bose", "sennheiser",
     "lg", "whirlpool", "bosch", "ifb", "hp", "dell", "lenovo", "asus", "acer",
     "amul", "nestle", "tata", "britannia", "aashirvaad", "fortune", "surf excel",
     "mother dairy", "cadbury", "dabur", "himalaya", "nivea", "philips",
@@ -35,41 +35,142 @@ COLOR_MAP: dict[str, str] = {
     "onyx black": "black",
     "phantom black": "black",
     "midnight black": "black",
+    "hyper black": "black",
+    "pitch black": "black",
+    "charcoal black": "black",
+    "sapphire black": "black",
+    "alpha black": "black",
+    "black velvet": "black",
     "obsidian": "black",
     "graphite": "black",
     "space black": "black",
     "titanium black": "black",
+    "dark night": "black",
     "black": "black",
     "midnight": "black",
     "starlight": "white",
     "marble gray": "gray",
     "titanium gray": "gray",
+    "phantom grey": "gray",
     "space gray": "gray",
     "space grey": "gray",
     "gray": "gray",
     "grey": "gray",
+    "quick silver": "silver",
     "silver": "silver",
+    "lunar pearl": "white",
+    "turbo white": "white",
     "white": "white",
     "glacier white": "white",
+    "mist blue": "blue",
+    "deep blue": "blue",
+    "fresh blue": "blue",
+    "flash blue": "blue",
+    "ice blue": "blue",
+    "icy blue": "blue",
+    "horizon blue": "blue",
+    "midnight blue": "blue",
+    "mosaic blue": "blue",
+    "monsoon blue": "blue",
+    "glacier": "blue",
+    "ultramarine": "blue",
+    "navy": "blue",
+    "blue shadow": "blue",
+    "titanium silverblue": "silver",
     "blue": "blue",
+    "teal": "teal",
     "cobalt violet": "violet",
     "violet": "violet",
+    "lavender": "purple",
     "purple": "purple",
+    "fresh mint": "green",
+    "vivid mint": "green",
+    "forest green": "green",
+    "cyber green": "green",
+    "lake green": "green",
+    "sage": "green",
     "green": "green",
     "emerald": "green",
     "gold": "gold",
+    "soft pink": "pink",
+    "hibiscus": "pink",
     "pink": "pink",
     "yellow": "yellow",
     "amber yellow": "yellow",
+    "burgundy": "red",
     "red": "red",
+    "cosmic orange": "orange",
     "orange": "orange",
     "titanium": "titanium",
 }
 
 
+def infer_product_type(norm: str) -> str:
+    """Classify listing into broad product type so cases/glass/audio never merge with phones."""
+    if re.search(r"\b(?:tempered glass|screen protector|screen guard|alignmaster)\b", norm):
+        return "accessory_glass"
+    if re.search(r"\b(?:back cover|mobile cover|phone case|case cover|bumper|silicone case)\b", norm):
+        return "accessory_case"
+    if re.search(r"\b(?:earbuds|earphones|headphones|headset|tws|soundbar|speaker)\b", norm):
+        return "accessory_audio"
+    if re.search(r"\b(?:charger|adapter|power bank|charging cable|usb c cable)\b", norm):
+        return "accessory_power"
+    if re.search(r"\b(?:iphone|galaxy|nord|pixel|smartphone|mobile phone|5g|gb ram|mah|amoled|snapdragon|dimensity)\b", norm):
+        return "device"
+    if re.search(r"\b(?:\d+g|\d+ml|milk|butter|paneer|curd|ghee|atta|rice|tea|coffee|noodles|biscuit)\b", norm):
+        return "grocery"
+    return "general"
+
+
+def infer_category(title: str, explicit_category: Optional[str] = None) -> Optional[str]:
+    """Derive a clean human-readable category when the API omits one."""
+    if explicit_category and explicit_category.strip():
+        return explicit_category.strip()
+    norm = normalize_text(title, remove_noise=False)
+    ptype = infer_product_type(norm)
+    if ptype in {"accessory_glass", "accessory_case", "accessory_power"}:
+        return "Mobile Accessories"
+    if ptype == "accessory_audio":
+        return "Audio & Earbuds"
+    if ptype == "device":
+        if re.search(r"\b(?:macbook|laptop|notebook|thinkpad|ideapad|vivobook)\b", norm):
+            return "Laptops"
+        return "Smartphones"
+    if ptype == "grocery":
+        return "Groceries & Essentials"
+    if re.search(r"\b(?:tv|television|monitor|refrigerator|washing machine|air conditioner)\b", norm):
+        return "Electronics & Appliances"
+    return None
+
+
+def build_core_title(norm: str) -> str:
+    """Strip marketing/spec boilerplate from Indian e-commerce titles for clean matching."""
+    cleaned = f" {norm} "
+    patterns = [
+        # Quick-commerce trailing single-unit markers
+        r"\b1\s*(?:pc|pcs|unit|units|pack)\b",
+        # Camera / battery / display / charging / processor marketing specs
+        r"\b\d+(?:\.\d+)?\s*(?:mp|mah|hz|fps|w|cm|mm|inch|nit|nits)\b",
+        r"\b\d{1,2}\.\d{1,2}\b",  # e.g. 6.72, 15.40, 1.5k
+        r"\b(?:1\.5k|2k|4k|8k|uhd|fhd|hd|qhd|amoled|oled|xdr|ltpo|ip6[5689]k?)\b",
+        r"\b(?:snapdragon\s+[a-z0-9\s]{1,18}|dimensity\s+[a-z0-9\s]{1,14}|a1[6789]\s*(?:pro)?\s*chip)\b",
+        r"\b(?:rear camera|front camera|fusion camera|main camera|dual ai camera|provisual engine|camera control)\b",
+        r"\b(?:apple intelligence|built for apple intelligence|works with airpods|with apple care|apple care)\b",
+        r"\b(?:no cost emi|additional exchange offers|super retina xdr|super retina|retina|display|battery|processor|storage|rom|ram)\b",
+        r"\b(?:segment s \w+|world s first|india s 1st|personalized ai|personalised ai|galaxy ai|oneplus ai|google gemini|knox security|s pen included)\b",
+        r"\b(?:lifetime display warranty|military grade durability|ultra sleek design|hypercharge|fast charging|cooling system|smoothness)\b",
+        r"\b(?:mobile phone|smartphone|5g|4g|with|and|for|the|in|biggest|largest|fastest|slimmest|brightest|highest|complete|supersized|breakthrough|all day|life|ip rating|stable|gaming|first|most|built)\b",
+    ]
+    for pat in patterns:
+        cleaned = re.sub(pat, " ", cleaned)
+    return " ".join(cleaned.split())
+
+
 @dataclass
 class ExtractedAttributes:
     normalized_title: str
+    core_title: str = ""
+    product_type: str = "general"
     brand: Optional[str] = None
     model: Optional[str] = None
     model_number: Optional[str] = None
@@ -85,6 +186,8 @@ class ExtractedAttributes:
     def to_dict(self) -> dict:
         return {
             "normalized_title": self.normalized_title,
+            "core_title": self.core_title,
+            "product_type": self.product_type,
             "brand": self.brand,
             "model": self.model,
             "model_number": self.model_number,
@@ -144,11 +247,15 @@ def extract_attributes(
         if ram_gb is None and low_vals:
             ram_gb = low_vals[0]
 
-    # 3. Pack size / weight / volume / screen size
+    # 3. Pack size / weight / volume / screen size (ignore single-unit markers like "1 pc" / "1 unit")
     pack_size: Optional[str] = None
     pack_match = re.search(r"\b(\d+(?:\.\d+)?(?:g|ml|inch))\b", norm)
     if pack_match:
         pack_size = pack_match.group(1)
+    else:
+        multi_pack_match = re.search(r"\b([2-9]\d*|\d{2,})\s*(?:pcs|pack|packs|units)\b", norm)
+        if multi_pack_match:
+            pack_size = f"{multi_pack_match.group(1)}pcs"
 
     # 4. Color
     color: Optional[str] = None
@@ -174,21 +281,25 @@ def extract_attributes(
     elif re.search(r"\b4g\b", norm):
         connectivity = "4g"
 
+    product_type = infer_product_type(norm)
+    core_title = build_core_title(norm)
+
     # 7. Model number (alphanumeric codes like SM-S921B, WH-1000XM5, A2894, MLY33HN)
     model_number: Optional[str] = None
-    for tok in norm.split():
+    for tok in core_title.split():
         if re.match(r"^(?=.*[a-z])(?=.*\d)[a-z0-9-]{4,}$", tok) and not re.match(
             r"^\d+(?:gb|mb|g|ml|inch)$", tok
         ) and tok not in {"5g", "4g"}:
             model_number = tok
             break
 
-    # 8. Generation / series tokens (e.g., s24, 15, xm5, m3, gen2)
+    # 8. Generation / series tokens extracted from clean core_title (not spec boilerplate)
     gen_tokens: list[str] = []
-    # Match model series identifiers such as s24, a55, 15, m3, xm5, watch6
-    for m in re.finditer(r"\b(?:[a-z]{1,4}\d{1,3}[a-z]?|\d{1,2})\b", norm):
+    for m in re.finditer(r"\b(?:[a-z]{1,4}\d{1,3}[a-z]?|\d{1,2}[a-z]?)\b", core_title):
         tok = m.group(0)
         if tok in {"5g", "4g"}:
+            continue
+        if re.match(r"^\d+(?:gb|mb|g|ml)$", tok):
             continue
         if ram_gb is not None and tok == str(ram_gb):
             continue
@@ -202,10 +313,10 @@ def extract_attributes(
 
     model_str = explicit_model
     if not model_str:
-        # Build clean model signature from normalized title minus brand/color/storage
+        # Build clean model signature from core_title minus brand/color/storage
         model_tokens = [
             t
-            for t in norm.split()
+            for t in core_title.split()
             if t != brand
             and not re.match(r"^\d+(?:gb|mb|g|ml|inch)$", t)
             and t not in {"ram", "5g", "4g"}
@@ -221,6 +332,8 @@ def extract_attributes(
 
     return ExtractedAttributes(
         normalized_title=norm,
+        core_title=core_title,
+        product_type=product_type,
         brand=brand,
         model=model_str,
         model_number=model_number,

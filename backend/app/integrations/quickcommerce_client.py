@@ -7,6 +7,7 @@ import httpx
 
 from backend.app.core.config import get_settings
 from backend.app.integrations.base import NormalizedListing
+from ml.product_matching.attribute_extractor import infer_category
 
 # Maps internal retailer keys to QuickCommerceAPI case-sensitive platform names
 QC_PLATFORM_MAP: dict[str, str] = {
@@ -102,6 +103,7 @@ def normalize_qc_product(
         product_name=product_name,
         brand=raw_data.get("brand"),
         variant=quantity or None,
+        category=infer_category(product_name, raw_data.get("category")),
         price=price,
         mrp=mrp,
         availability=availability,

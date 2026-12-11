@@ -2,3 +2,1251 @@ INFO:     Started server process [5144]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 427, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\api\routes.py", line 230, in search_endpoint
+                        product_url=existing_listing.product_url,
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<8 lines>...
+            item_id=item_id,
+    
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\search_service.py", line 79, in search_products
+    Execute product search:
+                        ^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\retailer_service.py", line 54, in sync_and_list_statuses
+    db.commit()
+    ~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2177, in commit
+    trans.commit(_to_root=True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>", line 2, in commit
+    return target(fn, self, _to_root=_to_root)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1412, in commit
+    self._prepare_impl()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>", line 2, in _prepare_impl
+    return target(fn, self)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1386, in _prepare_impl
+    self.session.flush()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4626, in flush
+    self._flush(objects)
+    ~~~~~~~~~~~^^^^^^^^^
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>", line 2, in _flush
+    return target(fn, self, objects=objects)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4769, in _flush
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4730, in _flush
+    flush_context.execute()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 467, in execute
+    rec.execute(self)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 643, in execute
+    util.preloaded.orm_persistence._save_obj(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.mapper,
+        ^^^^^^^^^^^^
+        uow.states_for_mapper_hierarchy(self.mapper, False, False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        uow,
+        ^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 84, in _save_obj
+    _emit_update_statements(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        base_mapper,
+        ^^^^^^^^^^^^
+    ...<3 lines>...
+        update,
+        ^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 929, in _emit_update_statements
+    c = connection.execute(
+        statement, multiparams, execution_options=execution_options
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+    return meth(
+        self,
+        distilled_parameters,
+        execution_options or NO_OPTIONS,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 534, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, distilled_params, execution_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1714, in _execute_clauseelement
+    ret = self._execute_context(
+        dialect,
+    ...<9 lines>...
+        param_dict=param_dict,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+    return self._exec_single_context(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        dialect, context, statement, parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+    self._handle_dbapi_exception(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        e, str_statement, effective_parameters, cursor, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: UPDATE platform_status SET status=?, updated_at=? WHERE platform_status.id = ?]
+[parameters: [('ACTIVE', '2026-12-11 16:42:40.943591', 1), ('ACTIVE', '2026-12-11 16:42:40.943591', 2), ('ACTIVE', '2026-12-11 16:42:40.943591', 3), ('ACTIVE', '2026-12-11 16:42:40.943591', 4), ('ACTIVE', '2026-12-11 16:42:40.943591', 5), ('ACTIVE', '2026-12-11 16:42:40.943591', 6)]]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 427, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\api\routes.py", line 230, in search_endpoint
+                        product_url=existing_listing.product_url,
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<8 lines>...
+            item_id=item_id,
+    
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\search_service.py", line 79, in search_products
+    Execute product search:
+                        ^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\retailer_service.py", line 54, in sync_and_list_statuses
+    db.commit()
+    ~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2177, in commit
+    trans.commit(_to_root=True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>", line 2, in commit
+    return target(fn, self, _to_root=_to_root)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1412, in commit
+    self._prepare_impl()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>", line 2, in _prepare_impl
+    return target(fn, self)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1386, in _prepare_impl
+    self.session.flush()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4626, in flush
+    self._flush(objects)
+    ~~~~~~~~~~~^^^^^^^^^
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>", line 2, in _flush
+    return target(fn, self, objects=objects)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4769, in _flush
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4730, in _flush
+    flush_context.execute()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 467, in execute
+    rec.execute(self)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 643, in execute
+    util.preloaded.orm_persistence._save_obj(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.mapper,
+        ^^^^^^^^^^^^
+        uow.states_for_mapper_hierarchy(self.mapper, False, False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        uow,
+        ^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 84, in _save_obj
+    _emit_update_statements(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        base_mapper,
+        ^^^^^^^^^^^^
+    ...<3 lines>...
+        update,
+        ^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 929, in _emit_update_statements
+    c = connection.execute(
+        statement, multiparams, execution_options=execution_options
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+    return meth(
+        self,
+        distilled_parameters,
+        execution_options or NO_OPTIONS,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 534, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, distilled_params, execution_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1714, in _execute_clauseelement
+    ret = self._execute_context(
+        dialect,
+    ...<9 lines>...
+        param_dict=param_dict,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+    return self._exec_single_context(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        dialect, context, statement, parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+    self._handle_dbapi_exception(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        e, str_statement, effective_parameters, cursor, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: UPDATE platform_status SET status=?, updated_at=? WHERE platform_status.id = ?]
+[parameters: [('ACTIVE', '2026-12-11 16:42:50.198024', 1), ('ACTIVE', '2026-12-11 16:42:50.198024', 2), ('ACTIVE', '2026-12-11 16:42:50.198024', 3), ('ACTIVE', '2026-12-11 16:42:50.198024', 4), ('ACTIVE', '2026-12-11 16:42:50.198024', 5), ('ACTIVE', '2026-12-11 16:42:50.198024', 6)]]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 427, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\api\routes.py", line 230, in search_endpoint
+                        product_url=existing_listing.product_url,
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<8 lines>...
+            item_id=item_id,
+    
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\search_service.py", line 79, in search_products
+    Execute product search:
+                        ^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\retailer_service.py", line 54, in sync_and_list_statuses
+    db.commit()
+    ~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2177, in commit
+    trans.commit(_to_root=True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>", line 2, in commit
+    return target(fn, self, _to_root=_to_root)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1412, in commit
+    self._prepare_impl()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>", line 2, in _prepare_impl
+    return target(fn, self)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1386, in _prepare_impl
+    self.session.flush()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4626, in flush
+    self._flush(objects)
+    ~~~~~~~~~~~^^^^^^^^^
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>", line 2, in _flush
+    return target(fn, self, objects=objects)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4769, in _flush
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4730, in _flush
+    flush_context.execute()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 467, in execute
+    rec.execute(self)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 643, in execute
+    util.preloaded.orm_persistence._save_obj(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.mapper,
+        ^^^^^^^^^^^^
+        uow.states_for_mapper_hierarchy(self.mapper, False, False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        uow,
+        ^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 84, in _save_obj
+    _emit_update_statements(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        base_mapper,
+        ^^^^^^^^^^^^
+    ...<3 lines>...
+        update,
+        ^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 929, in _emit_update_statements
+    c = connection.execute(
+        statement, multiparams, execution_options=execution_options
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+    return meth(
+        self,
+        distilled_parameters,
+        execution_options or NO_OPTIONS,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 534, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, distilled_params, execution_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1714, in _execute_clauseelement
+    ret = self._execute_context(
+        dialect,
+    ...<9 lines>...
+        param_dict=param_dict,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+    return self._exec_single_context(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        dialect, context, statement, parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+    self._handle_dbapi_exception(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        e, str_statement, effective_parameters, cursor, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: UPDATE platform_status SET status=?, updated_at=? WHERE platform_status.id = ?]
+[parameters: [('ACTIVE', '2026-12-11 16:42:56.098793', 1), ('ACTIVE', '2026-12-11 16:42:56.098793', 2), ('ACTIVE', '2026-12-11 16:42:56.098793', 3), ('ACTIVE', '2026-12-11 16:42:56.098793', 4), ('ACTIVE', '2026-12-11 16:42:56.098793', 5), ('ACTIVE', '2026-12-11 16:42:56.098793', 6)]]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 427, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\api\routes.py", line 230, in search_endpoint
+                        product_url=existing_listing.product_url,
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<8 lines>...
+            item_id=item_id,
+    
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\search_service.py", line 79, in search_products
+    Execute product search:
+                        ^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\retailer_service.py", line 54, in sync_and_list_statuses
+    db.commit()
+    ~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2177, in commit
+    trans.commit(_to_root=True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>", line 2, in commit
+    return target(fn, self, _to_root=_to_root)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1412, in commit
+    self._prepare_impl()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>", line 2, in _prepare_impl
+    return target(fn, self)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1386, in _prepare_impl
+    self.session.flush()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4626, in flush
+    self._flush(objects)
+    ~~~~~~~~~~~^^^^^^^^^
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>", line 2, in _flush
+    return target(fn, self, objects=objects)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4769, in _flush
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4730, in _flush
+    flush_context.execute()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 467, in execute
+    rec.execute(self)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 643, in execute
+    util.preloaded.orm_persistence._save_obj(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.mapper,
+        ^^^^^^^^^^^^
+        uow.states_for_mapper_hierarchy(self.mapper, False, False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        uow,
+        ^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 84, in _save_obj
+    _emit_update_statements(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        base_mapper,
+        ^^^^^^^^^^^^
+    ...<3 lines>...
+        update,
+        ^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 929, in _emit_update_statements
+    c = connection.execute(
+        statement, multiparams, execution_options=execution_options
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+    return meth(
+        self,
+        distilled_parameters,
+        execution_options or NO_OPTIONS,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 534, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, distilled_params, execution_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1714, in _execute_clauseelement
+    ret = self._execute_context(
+        dialect,
+    ...<9 lines>...
+        param_dict=param_dict,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+    return self._exec_single_context(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        dialect, context, statement, parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+    self._handle_dbapi_exception(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        e, str_statement, effective_parameters, cursor, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: UPDATE platform_status SET status=?, updated_at=? WHERE platform_status.id = ?]
+[parameters: [('ACTIVE', '2026-12-11 16:43:01.797151', 1), ('ACTIVE', '2026-12-11 16:43:01.797151', 2), ('ACTIVE', '2026-12-11 16:43:01.797151', 3), ('ACTIVE', '2026-12-11 16:43:01.797151', 4), ('ACTIVE', '2026-12-11 16:43:01.797151', 5), ('ACTIVE', '2026-12-11 16:43:01.797151', 6)]]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 427, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\api\routes.py", line 230, in search_endpoint
+                        product_url=existing_listing.product_url,
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<8 lines>...
+            item_id=item_id,
+    
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\search_service.py", line 79, in search_products
+    Execute product search:
+                        ^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\retailer_service.py", line 54, in sync_and_list_statuses
+    db.commit()
+    ~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2177, in commit
+    trans.commit(_to_root=True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>", line 2, in commit
+    return target(fn, self, _to_root=_to_root)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1412, in commit
+    self._prepare_impl()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>", line 2, in _prepare_impl
+    return target(fn, self)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1386, in _prepare_impl
+    self.session.flush()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4626, in flush
+    self._flush(objects)
+    ~~~~~~~~~~~^^^^^^^^^
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>", line 2, in _flush
+    return target(fn, self, objects=objects)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4769, in _flush
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4730, in _flush
+    flush_context.execute()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 467, in execute
+    rec.execute(self)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 643, in execute
+    util.preloaded.orm_persistence._save_obj(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.mapper,
+        ^^^^^^^^^^^^
+        uow.states_for_mapper_hierarchy(self.mapper, False, False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        uow,
+        ^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 84, in _save_obj
+    _emit_update_statements(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        base_mapper,
+        ^^^^^^^^^^^^
+    ...<3 lines>...
+        update,
+        ^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 929, in _emit_update_statements
+    c = connection.execute(
+        statement, multiparams, execution_options=execution_options
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+    return meth(
+        self,
+        distilled_parameters,
+        execution_options or NO_OPTIONS,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 534, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, distilled_params, execution_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1714, in _execute_clauseelement
+    ret = self._execute_context(
+        dialect,
+    ...<9 lines>...
+        param_dict=param_dict,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+    return self._exec_single_context(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        dialect, context, statement, parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+    self._handle_dbapi_exception(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        e, str_statement, effective_parameters, cursor, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: UPDATE platform_status SET status=?, updated_at=? WHERE platform_status.id = ?]
+[parameters: [('ACTIVE', '2026-12-11 16:43:09.469956', 1), ('ACTIVE', '2026-12-11 16:43:09.469956', 2), ('ACTIVE', '2026-12-11 16:43:09.469956', 3), ('ACTIVE', '2026-12-11 16:43:09.469956', 4), ('ACTIVE', '2026-12-11 16:43:09.469956', 5), ('ACTIVE', '2026-12-11 16:43:09.469956', 6)]]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 427, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\fastapi\routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\api\routes.py", line 230, in search_endpoint
+                        product_url=existing_listing.product_url,
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<8 lines>...
+            item_id=item_id,
+    
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\search_service.py", line 79, in search_products
+    Execute product search:
+                        ^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\app\services\retailer_service.py", line 54, in sync_and_list_statuses
+    db.commit()
+    ~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2177, in commit
+    trans.commit(_to_root=True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>", line 2, in commit
+    return target(fn, self, _to_root=_to_root)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1412, in commit
+    self._prepare_impl()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>", line 2, in _prepare_impl
+    return target(fn, self)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 1386, in _prepare_impl
+    self.session.flush()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4626, in flush
+    self._flush(objects)
+    ~~~~~~~~~~~^^^^^^^^^
+  File "<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>", line 2, in _flush
+    return target(fn, self, objects=objects)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\deprecations.py", line 281, in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4769, in _flush
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 4730, in _flush
+    flush_context.execute()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 467, in execute
+    rec.execute(self)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 643, in execute
+    util.preloaded.orm_persistence._save_obj(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.mapper,
+        ^^^^^^^^^^^^
+        uow.states_for_mapper_hierarchy(self.mapper, False, False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        uow,
+        ^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 84, in _save_obj
+    _emit_update_statements(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        base_mapper,
+        ^^^^^^^^^^^^
+    ...<3 lines>...
+        update,
+        ^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\orm\persistence.py", line 929, in _emit_update_statements
+    c = connection.execute(
+        statement, multiparams, execution_options=execution_options
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+    return meth(
+        self,
+        distilled_parameters,
+        execution_options or NO_OPTIONS,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 534, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, distilled_params, execution_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1714, in _execute_clauseelement
+    ret = self._execute_context(
+        dialect,
+    ...<9 lines>...
+        param_dict=param_dict,
+    )
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+    return self._exec_single_context(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        dialect, context, statement, parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+    self._handle_dbapi_exception(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        e, str_statement, effective_parameters, cursor, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1946, in _exec_single_context
+    self.dialect.do_executemany(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor,
+        ^^^^^^^
+    ...<2 lines>...
+        context,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abhif\OneDrive\Desktop\Recomendation System\Smart-shopping\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1189, in do_executemany
+    cursor.executemany(statement, parameters)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: UPDATE platform_status SET status=?, updated_at=? WHERE platform_status.id = ?]
+[parameters: [('ACTIVE', '2026-12-11 16:43:15.136027', 1), ('ACTIVE', '2026-12-11 16:43:15.136027', 2), ('ACTIVE', '2026-12-11 16:43:15.136027', 3), ('ACTIVE', '2026-12-11 16:43:15.136027', 4), ('ACTIVE', '2026-12-11 16:43:15.136027', 5), ('ACTIVE', '2026-12-11 16:43:15.136027', 6)]]
+(Background on this error at: https://sqlalche.me/e/21/e3q8)

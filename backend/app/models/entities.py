@@ -198,3 +198,42 @@ class PlatformStatus(Base):
     last_successful_sync: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class SearchCache(Base):
+    """Tracks live QuickCommerceAPI query responses in SQLite to avoid burning duplicate credits."""
+
+    __tablename__ = "search_cache"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    cache_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
+    query: Mapped[str] = mapped_column(String(300), nullable=False)
+    platforms_csv: Mapped[str] = mapped_column(String(200), nullable=False)
+    pincode: Mapped[str] = mapped_column(String(32), nullable=False)
+    credits_cost: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    listings_found: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class SpendRecord(Base):
+    """Spend Lens expense & savings entries logged by authenticated users."""
+
+    __tablename__ = "spend_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    product_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("products.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    retailer: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    item_title: Mapped[str] = mapped_column(String(500), nullable=False)
+    category: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    amount_paid: Mapped[float] = mapped_column(Float, nullable=False)
+    mrp: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    savings: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    purchased_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

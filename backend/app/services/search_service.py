@@ -1,18 +1,36 @@
 """Search service: queries active connectors concurrently and searches persisted canonical products."""
 
+import hashlib
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from rapidfuzz import fuzz
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.app.models.entities import PriceObservation, Product, RetailerListing
+from backend.app.core.config import get_settings
+from backend.app.models.entities import PriceObservation, Product, RetailerListing, SearchCache
 from backend.app.schemas.api import ProductSummaryOut, SearchResponse
 from backend.app.services.price_aggregation_service import compare_product_offers
 from backend.app.services.price_persistence_service import persist_listing_and_observation
-from backend.app.services.retailer_service import search_active_connectors, sync_and_list_statuses
+from backend.app.services.retailer_service import (
+    get_target_qc_platforms,
+    search_active_connectors,
+    sync_and_list_statuses,
+)
 from ml.product_matching.attribute_extractor import extract_attributes
 from ml.product_matching.normalizer import normalize_text
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _make_cache_key(norm_query: str, platforms: list[str], pincode: str) -> str:
+    raw = f"{norm_query}|{','.join(sorted(platforms))}|{pincode}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
 
 
 def build_product_summary(db: Session, product: Product) -> ProductSummaryOut:
@@ -50,31 +68,100 @@ async def search_products(
     query: str,
     retailer: Optional[str] = None,
     category: Optional[str] = None,
+    platforms: Optional[list[str]] = None,
     run_live_connectors: bool = True,
+    force_refresh: bool = False,
     lat: Optional[float] = None,
     lon: Optional[float] = None,
     pincode: Optional[str] = None,
 ) -> SearchResponse:
     """
     Execute product search:
-    1. Concurrently query any ACTIVE live connectors (handling unavailable/error connectors independently).
-    2. Normalize, match, and persist any live listings into SQLite.
-    3. Search stored canonical products using keyword + fuzzy matching (partial queries supported).
+    1. Check SQLite SearchCache to avoid burning duplicate QuickCommerceAPI credits within TTL.
+    2. Concurrently query active live connectors (or only selected platforms) when needed.
+    3. Normalize, match, and persist any live listings into SQLite.
+    4. Search stored canonical products using keyword + fuzzy matching (partial queries supported).
     """
+    settings = get_settings()
     clean_query = query.strip()
     live_errors: list[dict[str, str]] = []
+    cache_hit = False
+    credits_spent = 0
+    cached_at: Optional[datetime] = None
+    queried_platforms: list[str] = []
 
     if clean_query and run_live_connectors:
-        live_listings, live_errors = await search_active_connectors(
+        norm_q_cache = normalize_text(clean_query)
+        use_pin = str(pincode or settings.default_pincode).strip()
+        target_qc = get_target_qc_platforms(retailer_filter=retailer, platforms=platforms)
+        skip_qc = False
+
+        if target_qc and not force_refresh:
+            now = datetime.now(timezone.utc)
+            exact_key = _make_cache_key(norm_q_cache, target_qc, use_pin)
+            cache_row = db.scalar(select(SearchCache).where(SearchCache.cache_key == exact_key))
+            if cache_row is None:
+                # Check if a superset cached query for the same query & pincode covers target_qc
+                candidates = db.scalars(
+                    select(SearchCache).where(
+                        SearchCache.query == norm_q_cache,
+                        SearchCache.pincode == use_pin,
+                    )
+                ).all()
+                for cand in candidates:
+                    if _ensure_utc(cand.expires_at) > now:
+                        cached_plats = set(cand.platforms_csv.split(","))
+                        if set(target_qc).issubset(cached_plats):
+                            cache_row = cand
+                            break
+            if cache_row is not None and _ensure_utc(cache_row.expires_at) > now:
+                skip_qc = True
+                cache_hit = True
+                cached_at = _ensure_utc(cache_row.created_at)
+                queried_platforms = target_qc
+
+        live_listings, live_errors, actual_qc = await search_active_connectors(
             db,
             clean_query,
             retailer_filter=retailer,
+            platforms=platforms,
             lat=lat,
             lon=lon,
             pincode=pincode,
+            skip_qc_connectors=skip_qc,
         )
         for listing in live_listings:
             persist_listing_and_observation(db, listing)
+
+        if actual_qc:
+            queried_platforms = actual_qc
+            failed_qc = {e["retailer"] for e in live_errors}
+            # QuickCommerceAPI bills per queried platform; track successful cache entry
+            credits_spent = len(actual_qc)
+            if len(failed_qc) < len(actual_qc):
+                now = datetime.now(timezone.utc)
+                exact_key = _make_cache_key(norm_q_cache, actual_qc, use_pin)
+                existing_cache = db.scalar(select(SearchCache).where(SearchCache.cache_key == exact_key))
+                expires = now + timedelta(hours=max(1, settings.qc_cache_ttl_hours))
+                if existing_cache is None:
+                    db.add(
+                        SearchCache(
+                            cache_key=exact_key,
+                            query=norm_q_cache,
+                            platforms_csv=",".join(sorted(actual_qc)),
+                            pincode=use_pin,
+                            credits_cost=credits_spent,
+                            listings_found=len(live_listings),
+                            created_at=now,
+                            expires_at=expires,
+                        )
+                    )
+                else:
+                    existing_cache.credits_cost = credits_spent
+                    existing_cache.listings_found = len(live_listings)
+                    existing_cache.created_at = now
+                    existing_cache.expires_at = expires
+                db.commit()
 
     retailer_statuses = sync_and_list_statuses(db)
 
@@ -147,6 +234,10 @@ async def search_products(
             f"No verified products matched '{clean_query}'. {availability_note} "
             "You can record observed prices or import observations directly."
         )
+    elif cache_hit:
+        msg = f"Found {len(summaries)} product(s) from SQLite cache (0 QuickCommerce credits used)."
+    elif credits_spent > 0:
+        msg = f"Fetched live prices across {len(queried_platforms)} store(s) ({credits_spent} credit(s) used) — {len(summaries)} product(s) matched."
     else:
         msg = f"Found {len(summaries)} canonical product(s) from verified/stored listings."
 
@@ -156,4 +247,8 @@ async def search_products(
         retailer_statuses=retailer_statuses,
         live_connector_errors=live_errors,
         message=msg,
+        cache_hit=cache_hit,
+        credits_spent=credits_spent,
+        cached_at=cached_at,
+        queried_platforms=queried_platforms,
     )

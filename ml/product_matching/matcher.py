@@ -41,7 +41,17 @@ class ProductMatcher:
     def check_variant_compatibility(
         incoming: ExtractedAttributes, candidate: ExtractedAttributes
     ) -> tuple[bool, Optional[str]]:
-        """Stage 4: Reject incompatible variants (storage, RAM, tier, generation, pack size, brand)."""
+        """Stage 4: Reject incompatible variants (type, storage, RAM, tier, generation, pack size, brand)."""
+        if (
+            incoming.product_type != "general"
+            and candidate.product_type != "general"
+            and incoming.product_type != candidate.product_type
+        ):
+            return (
+                False,
+                f"Product type mismatch: {incoming.product_type} vs {candidate.product_type}",
+            )
+
         if incoming.brand and candidate.brand and incoming.brand != candidate.brand:
             return False, f"Brand mismatch: {incoming.brand} vs {candidate.brand}"
 
@@ -113,9 +123,17 @@ class ProductMatcher:
 
         q_norm = normalize_text(incoming_attrs.normalized_title, remove_noise=True)
         c_norm = normalize_text(candidate_attrs.normalized_title, remove_noise=True)
+        q_core = normalize_text(incoming_attrs.core_title or incoming_attrs.normalized_title, remove_noise=True)
+        c_core = normalize_text(candidate_attrs.core_title or candidate_attrs.normalized_title, remove_noise=True)
 
-        fuzz_sort = fuzz.token_sort_ratio(q_norm, c_norm) / 100.0
-        fuzz_set = fuzz.token_set_ratio(q_norm, c_norm) / 100.0
+        fuzz_sort = max(
+            fuzz.token_sort_ratio(q_norm, c_norm) / 100.0,
+            fuzz.token_sort_ratio(q_core, c_core) / 100.0,
+        )
+        fuzz_set = max(
+            fuzz.token_set_ratio(q_norm, c_norm) / 100.0,
+            fuzz.token_set_ratio(q_core, c_core) / 100.0,
+        )
         fuzzy_score = 0.6 * fuzz_sort + 0.4 * fuzz_set
 
         # Rule-based attribute agreement bonus/penalty
@@ -129,6 +147,10 @@ class ProductMatcher:
             rule_max += 1.0
             if incoming_attrs.storage_gb == candidate_attrs.storage_gb:
                 rule_points += 1.0
+        if incoming_attrs.ram_gb and candidate_attrs.ram_gb:
+            rule_max += 0.75
+            if incoming_attrs.ram_gb == candidate_attrs.ram_gb:
+                rule_points += 0.75
         if incoming_attrs.color and candidate_attrs.color:
             rule_max += 0.5
             if incoming_attrs.color == candidate_attrs.color:
@@ -139,11 +161,11 @@ class ProductMatcher:
                 rule_points += 1.0
 
         rule_score = (rule_points / rule_max) if rule_max > 0 else fuzzy_score
-        combined = 0.45 * fuzzy_score + 0.30 * tfidf_sim + 0.25 * rule_score
+        combined = 0.45 * fuzzy_score + 0.25 * tfidf_sim + 0.30 * rule_score
 
         # Penalize color difference when both specify different colors
         if incoming_attrs.color and candidate_attrs.color and incoming_attrs.color != candidate_attrs.color:
-            combined *= 0.88
+            combined *= 0.85
 
         return round(min(1.0, combined), 4), None
 
@@ -183,8 +205,11 @@ class ProductMatcher:
             for c in candidates
         ]
 
-        q_clean = normalize_text(incoming_attrs.normalized_title, remove_noise=True)
-        cand_clean = [normalize_text(ca.normalized_title, remove_noise=True) for ca in candidate_attrs_list]
+        q_clean = normalize_text(incoming_attrs.core_title or incoming_attrs.normalized_title, remove_noise=True)
+        cand_clean = [
+            normalize_text(ca.core_title or ca.normalized_title, remove_noise=True)
+            for ca in candidate_attrs_list
+        ]
         tfidf_sims = self._tfidf_similarities(q_clean, cand_clean)
 
         best_score = 0.0

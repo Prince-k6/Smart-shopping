@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import get_settings
 from backend.app.integrations.base import NormalizedListing
 from backend.app.models.entities import Product
-from ml.product_matching.attribute_extractor import extract_attributes
+from ml.product_matching.attribute_extractor import extract_attributes, infer_category
 from ml.product_matching.matcher import MatchCandidate, MatchResult, ProductMatcher
 
 
@@ -92,7 +92,7 @@ def match_or_create_product(
         brand=attrs.brand.title() if attrs.brand else listing.brand,
         model=attrs.model or listing.model,
         variant=variant_str,
-        category=listing.category,
+        category=infer_category(listing.product_name, listing.category),
         attributes=attrs.to_dict(),
     )
     db.add(new_product)
