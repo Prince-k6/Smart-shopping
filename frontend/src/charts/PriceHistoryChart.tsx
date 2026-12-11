@@ -15,10 +15,10 @@ import { HistoryPoint } from '../services/api'
 
 const RETAILER_COLORS: Record<string, string> = {
   amazon: '#f97316',
-  flipkart: '#2563eb',
+  flipkart: '#85b3ff',
   croma: '#10b981',
   blinkit: '#eab308',
-  zepto: '#9333ea',
+  zepto: '#c3a0ff',
   instamart: '#ec4899',
 }
 
@@ -70,15 +70,15 @@ export function PriceHistoryChart({
   ]
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900">Price History Graph</h3>
-          <p className="text-xs text-slate-500">
+          <h3 className="text-base font-bold text-paper">Price history graph</h3>
+          <p className="text-xs text-muted">
             Strictly plotted from real timestamped observations stored in SQLite ({points.length} data point(s)).
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+        <div className="inline-flex rounded-lg border border-line bg-canvas p-1">
           {periods.map((p) => (
             <button
               key={p.label}
@@ -86,8 +86,8 @@ export function PriceHistoryChart({
               onClick={() => onSelectDays(p.value)}
               className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                 selectedDays === p.value
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-brass text-white shadow-sm'
+                  : 'text-copy hover:text-paper'
               }`}
             >
               {p.label}
@@ -96,32 +96,32 @@ export function PriceHistoryChart({
         </div>
       </div>
 
-      {/* Price Graph Summary Strip */}
+      {/* Buyhatke Price Graph Summary Strip */}
       <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl bg-emerald-50 px-3 py-2">
-          <div className="text-[11px] font-semibold text-emerald-700">Lowest Price</div>
-          <div className="text-sm font-extrabold text-emerald-900">{formatINR(lowestPrice)}</div>
+        <div className="rounded-xl bg-yellow-950 px-3 py-2">
+          <div className="text-[11px] font-semibold text-honey">Lowest Price</div>
+          <div className="text-sm font-extrabold text-honey">{formatINR(lowestPrice)}</div>
         </div>
-        <div className="rounded-xl bg-slate-50 px-3 py-2">
-          <div className="text-[11px] font-semibold text-slate-500">Average Price</div>
-          <div className="text-sm font-extrabold text-slate-900">{formatINR(averagePrice)}</div>
+        <div className="rounded-xl bg-canvas px-3 py-2">
+          <div className="text-[11px] font-semibold text-muted">Average Price</div>
+          <div className="text-sm font-extrabold text-paper">{formatINR(averagePrice)}</div>
         </div>
-        <div className="rounded-xl bg-rose-50 px-3 py-2">
-          <div className="text-[11px] font-semibold text-rose-700">Highest Price</div>
-          <div className="text-sm font-extrabold text-rose-900">{formatINR(highestPrice)}</div>
+        <div className="rounded-xl bg-rose-950 px-3 py-2">
+          <div className="text-[11px] font-semibold text-rose-200">Highest Price</div>
+          <div className="text-sm font-extrabold text-rose-200">{formatINR(highestPrice)}</div>
         </div>
-        <div className="rounded-xl bg-blue-50 px-3 py-2">
-          <div className="text-[11px] font-semibold text-blue-700">Current Best</div>
-          <div className="text-sm font-extrabold text-blue-900">{formatINR(currentPrice)}</div>
+        <div className="rounded-xl bg-blue-950 px-3 py-2">
+          <div className="text-[11px] font-semibold text-blue-200">Current Best</div>
+          <div className="text-sm font-extrabold text-blue-200">{formatINR(currentPrice)}</div>
         </div>
       </div>
 
       {chartData.length === 0 ? (
-        <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 text-center">
-          <p className="text-sm font-medium text-slate-700">
+        <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-line bg-canvas px-6 text-center">
+          <p className="text-sm font-medium text-copy">
             No historical observations stored for this time period.
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted">
             PriceLens never invents or extrapolates missing historical points. Record observations or configure
             active APIs to accumulate real price history.
           </p>
@@ -130,11 +130,11 @@ export function PriceHistoryChart({
         <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="dateLabel" tick={{ fontSize: 12, fill: '#64748b' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#434757" />
+              <XAxis dataKey="dateLabel" tick={{ fontSize: 12, fill: '#acaeba' }} />
               <YAxis
                 tickFormatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`}
-                tick={{ fontSize: 12, fill: '#64748b' }}
+                tick={{ fontSize: 12, fill: '#acaeba' }}
                 width={80}
                 domain={['auto', 'auto']}
               />
@@ -146,7 +146,8 @@ export function PriceHistoryChart({
                 }}
                 contentStyle={{
                   borderRadius: '0.75rem',
-                  borderColor: '#e2e8f0',
+                  borderColor: '#434757',
+                  backgroundColor: '#1a2031',
                   boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
                 }}
               />
@@ -154,12 +155,12 @@ export function PriceHistoryChart({
               {lowestPrice !== null && (
                 <ReferenceLine
                   y={lowestPrice}
-                  stroke="#059669"
+                  stroke="#70d8b5"
                   strokeDasharray="4 4"
                   label={{
                     value: `Lowest ${formatINR(lowestPrice)}`,
                     position: 'insideBottomLeft',
-                    fill: '#059669',
+                    fill: '#70d8b5',
                     fontSize: 11,
                   }}
                 />
@@ -167,12 +168,12 @@ export function PriceHistoryChart({
               {currentPrice !== null && (
                 <ReferenceLine
                   y={currentPrice}
-                  stroke="#2563eb"
+                  stroke="#85b3ff"
                   strokeDasharray="2 2"
                   label={{
                     value: `Current ${formatINR(currentPrice)}`,
                     position: 'insideTopRight',
-                    fill: '#2563eb',
+                    fill: '#85b3ff',
                     fontSize: 11,
                   }}
                 />
@@ -183,7 +184,7 @@ export function PriceHistoryChart({
                   type="monotone"
                   dataKey={ret}
                   name={ret}
-                  stroke={RETAILER_COLORS[ret] || '#334155'}
+                  stroke={RETAILER_COLORS[ret] || '#f6efdd'}
                   strokeWidth={2.5}
                   dot={{ r: 4 }}
                   activeDot={{ r: 6 }}

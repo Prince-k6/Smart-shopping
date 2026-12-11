@@ -74,17 +74,17 @@ export function SpendLensPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+      <div className="mx-auto max-w-xl rounded-3xl border border-line bg-panel p-8 text-center shadow-sm">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-950 text-honey">
           <Wallet className="h-6 w-6" />
         </div>
-        <h1 className="text-2xl font-extrabold text-slate-900">Spend Lens — Smart Expense Tracker</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Track your orders across Amazon, Flipkart, Blinkit, Zepto, Instamart, and Croma to visualize monthly spending and real MRP savings.
+        <h1 className="text-2xl font-extrabold text-paper">Spend Lens — Smart Expense Tracker</h1>
+        <p className="mt-2 text-sm text-copy">
+          Inspired by Buyhatke Spend Lens: track your orders across Amazon, Flipkart, Blinkit, Zepto, Instamart, and Croma to visualize monthly spending and real MRP savings.
         </p>
         <Link
           to="/auth"
-          className="mt-5 inline-block rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
+          className="mt-5 inline-block rounded-xl bg-brass px-6 py-2.5 text-sm font-bold text-white hover:bg-yellow-800"
         >
           Sign In to Open Spend Lens
         </Link>
@@ -97,15 +97,15 @@ export function SpendLensPage() {
 
   return (
     <div className="space-y-8 pb-16">
-      <section className="rounded-3xl bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 p-6 text-white shadow-md sm:p-8">
+      <section className="page-banner p-6 text-white shadow-md sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-emerald-200">
               <Wallet className="h-3.5 w-3.5" />
-              PriceLens Spend Tracker
+              Buyhatke-Style Spend Lens
             </div>
             <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">Your Online Shopping Spend & Savings</h1>
-            <p className="mt-1 text-sm text-slate-200">
+            <p className="mt-1 text-sm text-copy">
               Track verified purchases across quick-commerce & e-commerce stores or log directly from any product page.
             </p>
           </div>
@@ -114,81 +114,81 @@ export function SpendLensPage() {
 
       {/* KPI Row */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+        <div className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-semibold text-muted">
             <span>TOTAL SPENT</span>
-            <ShoppingBag className="h-4 w-4 text-slate-400" />
+            <ShoppingBag className="h-4 w-4 text-muted" />
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-900">
+          <div className="mt-2 text-2xl font-extrabold text-paper">
             {formatINR(summary?.total_spent ?? 0)}
           </div>
-          <div className="mt-1 text-xs text-slate-500">{summary?.order_count ?? 0} logged order(s)</div>
+          <div className="mt-1 text-xs text-muted">{summary?.order_count ?? 0} logged order(s)</div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-emerald-700">
+        <div className="rounded-2xl border border-brass bg-yellow-950 p-5 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-semibold text-honey">
             <span>TOTAL SAVED VS MRP</span>
-            <PiggyBank className="h-4 w-4 text-emerald-600" />
+            <PiggyBank className="h-4 w-4 text-honey" />
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-emerald-800">
+          <div className="mt-2 text-2xl font-extrabold text-honey">
             {formatINR(summary?.total_saved ?? 0)}
           </div>
-          <div className="mt-1 text-xs font-medium text-emerald-700">{savingsPct}% average savings</div>
+          <div className="mt-1 text-xs font-medium text-honey">{savingsPct}% average savings</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+        <div className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-semibold text-muted">
             <span>AVERAGE ORDER VALUE</span>
-            <TrendingUp className="h-4 w-4 text-slate-400" />
+            <TrendingUp className="h-4 w-4 text-muted" />
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-900">
+          <div className="mt-2 text-2xl font-extrabold text-paper">
             {formatINR(summary?.average_order_value ?? 0)}
           </div>
-          <div className="mt-1 text-xs text-slate-500">Across tracked retailers</div>
+          <div className="mt-1 text-xs text-muted">Across tracked retailers</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+        <div className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-semibold text-muted">
             <span>TOTAL MRP VALUE</span>
-            <Wallet className="h-4 w-4 text-slate-400" />
+            <Wallet className="h-4 w-4 text-muted" />
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-900">
+          <div className="mt-2 text-2xl font-extrabold text-paper">
             {formatINR(summary?.total_mrp ?? 0)}
           </div>
-          <div className="mt-1 text-xs text-slate-500">Before discounts & deals</div>
+          <div className="mt-1 text-xs text-muted">Before discounts & deals</div>
         </div>
       </div>
 
       {/* Charts */}
       {summary && summary.order_count > 0 && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="mb-3 text-base font-bold text-slate-900">Monthly Spend vs Savings</h2>
+          <div className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
+            <h2 className="mb-3 text-base font-bold text-paper">Monthly Spend vs Savings</h2>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summary.by_month}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#434757" />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                   <YAxis tickFormatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`} tick={{ fontSize: 11 }} width={72} />
-                  <Tooltip formatter={(val: unknown) => formatINR(Number(val))} />
+                  <Tooltip contentStyle={{ backgroundColor: '#1a2031', borderColor: '#434757' }} formatter={(val: unknown) => formatINR(Number(val))} />
                   <Legend />
-                  <Bar dataKey="spent" name="Spent (₹)" fill="#0f172a" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="spent" name="Spent (₹)" fill="#f2cf77" radius={[6, 6, 0, 0]} />
                   <Bar dataKey="saved" name="Saved (₹)" fill="#10b981" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="mb-3 text-base font-bold text-slate-900">Platform Spend Breakdown</h2>
+          <div className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
+            <h2 className="mb-3 text-base font-bold text-paper">Platform Spend Breakdown</h2>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summary.by_retailer} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#434757" />
                   <XAxis type="number" tickFormatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`} tick={{ fontSize: 11 }} />
                   <YAxis type="category" dataKey="display_name" width={110} tick={{ fontSize: 12 }} />
-                  <Tooltip formatter={(val: unknown) => formatINR(Number(val))} />
-                  <Bar dataKey="spent" name="Spent (₹)" fill="#059669" radius={[0, 6, 6, 0]} />
+                  <Tooltip contentStyle={{ backgroundColor: '#1a2031', borderColor: '#434757' }} formatter={(val: unknown) => formatINR(Number(val))} />
+                  <Bar dataKey="spent" name="Spent (₹)" fill="#84b6d6" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -200,18 +200,18 @@ export function SpendLensPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <form
           onSubmit={handleAddPurchase}
-          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="space-y-3 rounded-2xl border border-line bg-panel p-6 shadow-sm"
         >
           <div className="flex items-center gap-2">
-            <PlusCircle className="h-5 w-5 text-emerald-600" />
-            <h2 className="text-base font-bold text-slate-900">Log a Purchase</h2>
+            <PlusCircle className="h-5 w-5 text-honey" />
+            <h2 className="text-base font-bold text-paper">Log a Purchase</h2>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Platform</label>
+            <label className="block text-xs font-semibold text-copy">Platform</label>
             <select
               value={retailer}
               onChange={(e) => setRetailer(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
             >
               <option value="amazon">Amazon India</option>
               <option value="flipkart">Flipkart</option>
@@ -222,29 +222,29 @@ export function SpendLensPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Product / Order Name</label>
+            <label className="block text-xs font-semibold text-copy">Product / Order Name</label>
             <input
               type="text"
               required
               value={itemTitle}
               onChange={(e) => setItemTitle(e.target.value)}
               placeholder="e.g., OnePlus Nord 6 256GB"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Category</label>
+            <label className="block text-xs font-semibold text-copy">Category</label>
             <input
               type="text"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               placeholder="Smartphones, Groceries..."
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Amount Paid (₹)</label>
+              <label className="block text-xs font-semibold text-copy">Amount Paid (₹)</label>
               <input
                 type="number"
                 required
@@ -252,53 +252,53 @@ export function SpendLensPage() {
                 step="0.01"
                 value={amountPaid}
                 onChange={(e) => setAmountPaid(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">MRP (₹ optional)</label>
+              <label className="block text-xs font-semibold text-copy">MRP (₹ optional)</label>
               <input
                 type="number"
                 min="1"
                 step="0.01"
                 value={mrp}
                 onChange={(e) => setMrp(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Notes (optional)</label>
+            <label className="block text-xs font-semibold text-copy">Notes (optional)</label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Bank offer / coupon used"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
             />
           </div>
           <button
             type="submit"
-            className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
+            className="w-full rounded-xl bg-brass py-2.5 text-sm font-bold text-white hover:bg-yellow-800"
           >
             Add to Spend Lens
           </button>
-          {formMsg && <p className="text-xs font-semibold text-emerald-700">{formMsg}</p>}
+          {formMsg && <p className="text-xs font-semibold text-honey">{formMsg}</p>}
         </form>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
-          <h2 className="mb-4 text-base font-bold text-slate-900">Logged Orders</h2>
+        <div className="rounded-2xl border border-line bg-panel p-6 shadow-sm lg:col-span-2">
+          <h2 className="mb-4 text-base font-bold text-paper">Logged Orders</h2>
           {loading ? (
-            <div className="h-40 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-40 animate-pulse rounded-xl bg-inset" />
           ) : !summary || summary.records.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+            <div className="rounded-xl border border-dashed border-line bg-canvas p-8 text-center text-sm text-muted">
               No purchases logged yet. Add an order on the left or click <strong>Log Purchase</strong> on any product page.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <tr className="border-b border-line text-xs uppercase text-muted">
                     <th className="py-2">Item</th>
                     <th className="py-2">Store</th>
                     <th className="py-2">Paid</th>
@@ -309,27 +309,27 @@ export function SpendLensPage() {
                 </thead>
                 <tbody>
                   {summary.records.map((rec) => (
-                    <tr key={rec.id} className="border-b border-slate-100">
-                      <td className="py-2.5 font-medium text-slate-900">
+                    <tr key={rec.id} className="border-b border-line">
+                      <td className="py-2.5 font-medium text-paper">
                         {rec.product_id ? (
-                          <Link to={`/products/${rec.product_id}`} className="text-emerald-700 hover:underline">
+                          <Link to={`/products/${rec.product_id}`} className="text-honey hover:underline">
                             {rec.item_title}
                           </Link>
                         ) : (
                           rec.item_title
                         )}
                         {rec.category && (
-                          <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                          <span className="ml-2 rounded bg-inset px-1.5 py-0.5 text-[10px] text-copy">
                             {rec.category}
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 text-xs font-bold uppercase text-slate-600">{rec.retailer}</td>
-                      <td className="py-2.5 font-bold text-slate-900">{formatINR(rec.amount_paid)}</td>
-                      <td className="py-2.5 font-semibold text-emerald-700">
+                      <td className="py-2.5 text-xs font-bold uppercase text-copy">{rec.retailer}</td>
+                      <td className="py-2.5 font-bold text-paper">{formatINR(rec.amount_paid)}</td>
+                      <td className="py-2.5 font-semibold text-honey">
                         {rec.savings > 0 ? formatINR(rec.savings) : '—'}
                       </td>
-                      <td className="py-2.5 text-xs text-slate-500">
+                      <td className="py-2.5 text-xs text-muted">
                         {new Date(rec.purchased_at).toLocaleDateString('en-IN')}
                       </td>
                       <td className="py-2.5 text-right">
@@ -337,7 +337,7 @@ export function SpendLensPage() {
                           type="button"
                           onClick={() => handleDelete(rec.id)}
                           aria-label={`Delete ${rec.item_title}`}
-                          className="rounded-lg p-1 text-rose-600 hover:bg-rose-50"
+                          className="rounded-lg p-1 text-rose-200 hover:bg-rose-950"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

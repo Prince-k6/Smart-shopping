@@ -1,9 +1,9 @@
 export function MethodologyPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-16">
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-extrabold text-slate-900">Methodology & Data Integrity</h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+      <div className="rounded-2xl border border-line bg-panel p-8 shadow-sm">
+        <h1 className="text-2xl font-extrabold text-paper">Methodology & Data Integrity</h1>
+        <p className="mt-2 text-sm leading-relaxed text-copy">
           PriceLens India is built around strict zero-fabrication principles: every offer, chart point, ML
           evaluation metric, and recommendation is derived exclusively from verified API responses or
           explicitly user-submitted observations persisted in SQLite.
@@ -11,9 +11,9 @@ export function MethodologyPage() {
       </div>
 
       <div className="space-y-4">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">1. Four-Stage Product Matching</h2>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-slate-600">
+        <section className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
+          <h2 className="text-lg font-bold text-paper">1. Four-Stage Product Matching</h2>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-copy">
             <li>
               <strong>Stage 1 (Normalization):</strong> Lowercasing, punctuation cleanup, brand alias mapping
               (e.g. iPhone → Apple, Galaxy → Samsung), and unit normalization (256 GB → 256gb, 1 TB → 1024gb,
@@ -36,18 +36,18 @@ export function MethodologyPage() {
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">2. Append-Only Historical Price Collection</h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+        <section className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
+          <h2 className="text-lg font-bold text-paper">2. Append-Only Historical Price Collection</h2>
+          <p className="mt-2 text-sm leading-relaxed text-copy">
             Each observation is appended to the <code>price_observations</code> table with its source,
             availability, optional delivery charge, location, and timestamp. Existing observations are never
             overwritten, and identical collection events are deduplicated via unique event hashes.
           </p>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">3. ML Forecasting & Chronological Evaluation</h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+        <section className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
+          <h2 className="text-lg font-bold text-paper">3. ML Forecasting & Chronological Evaluation</h2>
+          <p className="mt-2 text-sm leading-relaxed text-copy">
             When at least 10 valid historical observations exist, lagged features (<code>lag_1</code>,{' '}
             <code>lag_2</code>, <code>lag_3</code>, <code>lag_7</code>), strictly past rolling averages/volatility,
             and calendar features are built without future leakage. Models are evaluated on a chronological
@@ -57,9 +57,9 @@ export function MethodologyPage() {
           </p>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">4. Recommendation Rules & Known Limitations</h2>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-slate-600">
+        <section className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
+          <h2 className="text-lg font-bold text-paper">4. Recommendation Rules & Known Limitations</h2>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-copy">
             <li>
               <strong>INSUFFICIENT DATA:</strong> Returned whenever fewer than 5 observations exist or when ML
               forecast error (MAE) exceeds 18% of current price.

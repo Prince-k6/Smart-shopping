@@ -1,0 +1,179 @@
+/* Section shortcuts jump immediately, including during a smooth gallery selection. */
+html:has(.tour) { scroll-behavior: auto; }
+.tour {
+  --tour-ink: #f7f0dc;
+  --tour-gold: #f1d29b;
+  --tour-edge: rgba(230, 215, 193, .28);
+  --tour-night: #090811;
+  --tour-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  background: var(--tour-night);
+  color: var(--tour-ink);
+}
+.tour a:focus-visible, .tour button:focus-visible { outline: 2px solid #f7d594; outline-offset: 5px; }
+.tour-header {
+  position: fixed; inset: 0 0 auto; height: 80px; z-index: 35;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 15px;
+  padding: 0 clamp(20px, 4vw, 68px);
+  background: linear-gradient(#090811cf, #09081100);
+}
+.tour-signature { display: inline-flex; width: fit-content; align-items: center; gap: 8px; }
+.tour-signature > span:last-child { font: 500 25px/1 var(--display); letter-spacing: -.065em; }
+.tour-signature .lens-mark { width: 27px; height: 30px; color: var(--tour-gold); }
+.tour-signature .lens-mark i { width: 14px; height: 27px; }
+.tour-nav { display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid #ddd0ee30; border-radius: 30px; background: #100e1ccd; backdrop-filter: blur(10px); }
+.tour-nav a { display: block; border-radius: 25px; padding: 7px 15px; color: #c2bcce; font: 550 12px/1.2 'DM Sans', sans-serif; }
+.tour-nav a[aria-current], .tour-nav a:hover { background: #e2d3e41b; color: #fff1cf; }
+.tour-enter { display: inline-flex; align-items: center; justify-self: end; gap: 10px; padding: 9px 15px; border: 1px solid var(--tour-edge); border-radius: 25px; font-size: 12px; font-weight: 600; background: #131020ba; }
+.tour-enter:hover { border-color: var(--tour-gold); color: var(--tour-gold); }
+.tour-scene { position: relative; }
+.tour-opening { height: 146vh; height: 146svh; }
+.tour-features, .tour-gallery { height: 335vh; height: 335svh; }
+.tour-about { height: 137vh; height: 137svh; }
+.tour-stage { position: sticky; top: 0; height: 100vh; height: 100svh; isolation: isolate; overflow: hidden; }
+/* An oblique glass lens and a shaft of light sit on separate scroll planes. */
+.opening-stage {
+  background: radial-gradient(ellipse at 61% 48%, #283562 0, #131c36 30%, #080d1b 58%, #050710 86%);
+}
+.opening-stage::before {
+  content: ''; position: absolute; inset: 14% -25% 18%;
+  background: conic-gradient(from 76deg at 59% 50%, transparent, #889feb30 5deg, transparent 15deg 166deg, #a9bfff25 179deg, transparent 191deg);
+  filter: blur(16px); pointer-events: none;
+}
+.opening-optic {
+  position: absolute; left: 55%; top: 46%; width: min(56vw, 60vh); aspect-ratio: 1;
+  transform: translate(-50%, -50%) perspective(1000px) rotateZ(-25deg) rotateY(calc(-34deg + var(--tour-progress, 0) * 45deg)) scale(calc(1 + var(--tour-progress, 0) * 1.9));
+}
+.optic-barrel {
+  height: 100%; padding: 5.5%; border-radius: 50%;
+  background: repeating-radial-gradient(circle closest-side, transparent 96%, #bacff52b 97%, #161929 98%, transparent 100%) center / 100% 100%,
+    conic-gradient(from 26deg, #b1b0df, #17233d 9%, #0c1227 21%, #a1b5dd 35%, #1b2541 46%, #060916 56%, #677da3 71%, #222c45 81%, #e2deff 96%, #b1b0df);
+  border: 1px solid #b2c7f080;
+  box-shadow: 3px 3px 0 #3f4866, 6px 6px 0 #0c101f, 8px 8px 1px #56607e, 14px 16px 20px #050714c9;
+}
+.optic-glass {
+  width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(ellipse at 30% 20%, #d1ecff2e, transparent 46%), center / cover url('/images/optics.webp');
+  box-shadow: inset 0 0 0 4px #070c1a, inset 1px 3px 14px 6px #93b3e770, inset 0 -8px 23px #070b17;
+}
+.tour-stars { position: absolute; inset: 0; pointer-events: none; opacity: .6;
+  background-image: radial-gradient(1px 1px at 22px 74px, #ded9f4 80%, transparent), radial-gradient(1.1px 1.1px at 190px 39px, #e9c9aa 80%, transparent), radial-gradient(.8px .8px at 101px 123px, #c5c0e8 80%, transparent);
+  background-size: 267px 183px, 369px 311px, 163px 297px;
+}
+.title-lockup {
+  position: absolute; top: 47%; left: 50%; width: 100%; text-align: center;
+  transform: translate(-50%, -50%) scale(calc(1 + var(--tour-progress, 0) * .48));
+  opacity: calc(1 - var(--tour-progress, 0) * .8);
+}
+.title-lockup h1 {
+  position: relative; display: inline-flex; align-items: baseline; margin: 0;
+  font: 850 clamp(48px, 11vw, 185px)/.88 'DM Sans', sans-serif; letter-spacing: -.085em; text-transform: uppercase;
+  color: #e9f4ff; filter: drop-shadow(0 2px 2px #0b1325) drop-shadow(0 0 18px #9bb5ff55);
+}
+.title-lockup h1 span {
+  padding-right: .08em; margin-right: -.08em;
+  background: linear-gradient(178deg, #fff 12%, #eaf5ff 44%, #a0b1d4 62%, #c6d9f6 84%);
+  background-clip: text; color: transparent;
+}
+.title-lockup h1 sup {
+  position: absolute; right: 0; top: -2.1em; color: #d6e9ff; font: 600 10px/1 var(--tour-mono); letter-spacing: .22em;
+}
+.title-lockup p { margin: clamp(18px, 3vh, 34px) 0 0; font-size: clamp(15px, 1.55vw, 23px); color: #f1f4ff; text-shadow: 0 2px 8px #030713; }
+.tour-launch { position: absolute; bottom: max(12%, 58px); left: 50%; transform: translateX(-50%); }
+.tour-launch .tour-start { background: #101626d9; color: #e6eeff; border: 1px solid #a5bce38a; border-radius: 2px; box-shadow: inset 0 0 16px #98bfff10; }
+.tour-launch .tour-start:hover { background: #2b3954; }
+@media (prefers-reduced-motion: no-preference) {
+  .title-lockup h1 { animation: resolve-wordmark 1.55s cubic-bezier(.2,.75,.25,1) both; }
+  @keyframes resolve-wordmark {
+    from { opacity: .25; translate: 0 10px; scale: .96; filter: blur(10px) drop-shadow(0 0 24px #b9ceff); }
+  }
+}
+.tour-start { display: inline-flex; align-items: center; justify-content: center; gap: 20px; padding: 12px 22px; background: #f5dbad; border: 1px solid #fce6be; color: #241a23; border-radius: 4px; white-space: nowrap; font-weight: 650; font-size: 13px; box-shadow: 0 0 28px #d8ad7d26; transition: background .18s, box-shadow .18s; }
+.tour-start:hover { background: #fff1d6; box-shadow: 0 0 34px #dfb57a50; }
+.tour-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.feature-stage { background: radial-gradient(ellipse at 48% 39%, #31273f 0%, #171424 38%, #0a0a13 78%); }
+.tour-scene-heading { position: absolute; z-index: 3; top: max(100px, 14%); left: max(22px, 6%); max-width: 35%; color: var(--tour-ink); font: 450 clamp(26px, 3.4vw, 58px)/1 var(--display); letter-spacing: -.05em; }
+.feature-orbit, .gallery-flight { position: absolute; inset: 0; pointer-events: none; }
+.orbit-card { position: absolute; left: 50%; top: 69%; width: min(318px, 70vw); min-height: 155px; padding: 18px 24px 20px; border: 1px solid #dbc6da84; border-radius: 9px; background: linear-gradient(125deg, #292337f5, #191824e8);
+  color: var(--tour-ink); box-shadow: inset 0 1px 0 #ffffff14, 0 15px 45px #06050d59; transform: translate(-50%, -50%); pointer-events: auto; }
+.orbit-card:hover { border-color: var(--tour-gold); }
+.orbit-card-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; color: var(--tour-gold); }
+.orbit-card-meta span { font: 10px var(--tour-mono); letter-spacing: .16em; }
+.orbit-card h3 { margin: 0; font: 450 34px/.99 var(--display); letter-spacing: -.05em; }
+.orbit-card p { max-width: 93%; margin: 9px 0 0; color: #d6ccd9; font-size: 13px; line-height: 1.5; }
+.orbit-arrow { position: absolute; right: 12px; bottom: 12px; color: var(--tour-gold); }
+.tour-selectors { position: absolute; display: flex; align-items: center; gap: 5px; z-index: 20; bottom: max(23px, 5%); left: 50%; transform: translateX(-50%); padding: 4px; border: 1px solid #dbc6da44; border-radius: 40px; background: #0d0c16da; }
+.tour-selectors button { width: 38px; height: 30px; border-radius: 40px; font: 11px var(--tour-mono); color: #c4bbcf; }
+.tour-selectors button[aria-pressed=true] { background: #ede0cd; color: #211926; }
+.tour-selectors button:hover { box-shadow: inset 0 0 0 1px #e8d7bc88; }
+.gallery-stage { background: radial-gradient(ellipse at 70% 48%, #273655, #10182b 44%, #060a14 83%); }
+.gallery-stage::before {
+  content: ''; position: absolute; inset: 35% -65% -65%;
+  background-image: linear-gradient(90deg, #a5bde52e 1px, transparent 1px), linear-gradient(#a5bde52e 1px, transparent 1px);
+  background-size: 90px 76px; background-position-y: calc(var(--tour-progress, 0) * 456px);
+  transform: perspective(290px) rotateX(72deg); mask-image: linear-gradient(transparent, black 44%, transparent);
+}
+.gallery-index { position: absolute; z-index: 15; left: 6%; top: 50%; transform: translateY(-50%); width: 26%; }
+.gallery-index h2 { margin-bottom: clamp(18px, 4vh, 42px); font: 430 clamp(35px, 4.5vw, 84px)/.98 'DM Sans', sans-serif; letter-spacing: -.075em; color: #edf3ff; }
+.gallery-index strong { display: block; font-weight: 740; }
+.gallery-controls button {
+  display: flex; width: 100%; align-items: center; gap: 14px; text-align: left; padding: 14px 3px; border-top: 1px solid #a3b7d13d;
+  font-size: clamp(14px, 1.3vw, 20px); color: #abbad0;
+}
+.gallery-controls small { font: 10px var(--tour-mono); }
+.gallery-controls svg { margin-left: auto; opacity: 0; }
+.gallery-controls button[aria-pressed=true], .gallery-controls button:hover { color: white; border-color: #c4ddff; }
+.gallery-controls button[aria-pressed=true] svg { opacity: 1; }
+.gallery-flight { left: 36%; }
+.flight-image {
+  pointer-events: auto; position: absolute; left: 49%; top: 52%; width: min(76%, 710px, 80vh); aspect-ratio: 1.45;
+  border: 1px solid #b5c8e08c; padding: 5px; background: #101828; box-shadow: 0 20px 65px #01040e9c;
+  transform: translate(-50%, -50%);
+}
+.flight-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.flight-image::after { content: ''; position: absolute; inset: 45% 5px 5px; background: linear-gradient(transparent, #020610cd); pointer-events: none; }
+.flight-caption { position: absolute; z-index: 1; inset: auto 23px 20px; display: flex; align-items: center; justify-content: space-between;
+  font: 650 clamp(24px, 2.8vw, 46px)/1 'DM Sans', sans-serif; letter-spacing: -.06em; color: white; }
+.flight-caption svg { width: 30px; height: 30px; padding: 6px; border: 1px solid #ffffff99; }
+.flight-image:hover { border-color: white; }
+.about-stage { background: radial-gradient(ellipse at 50% 32%, #282136, #0c0b16 68%); display: grid; place-items: center; }
+.about-glass { position: relative; z-index: 1; margin-inline: 20px; max-width: 520px; text-align: center; padding: clamp(25px, 4vw, 46px); border: 1px solid #e8cee06e; border-radius: 11px; background: linear-gradient(125deg, #2a253ae6, #181622ec); box-shadow: 0 15px 50px #0a081753; }
+.about-glass h2 { font: 450 clamp(40px, 4.5vw, 69px)/.99 var(--display); letter-spacing: -.06em; }
+.about-glass p { margin: 18px 0 24px; color: #dfd5e3; font-size: 15px; line-height: 1.65; }
+@media (max-width: 700px) {
+  .tour-header { height: 65px; padding: 0 16px; grid-template-columns: 1fr auto; }
+  .tour-nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); }
+  .tour-nav a { padding: 7px 12px; }
+  .tour-signature > span:last-child { font-size: 22px; }
+  .tour-enter { font-size: 11px; }
+  .opening-optic { width: min(78vw, 48vh); left: 54%; }
+  .title-lockup h1 { font-size: 15vw; }
+  .tour-launch { bottom: 18%; }
+  .tour-scene-heading { top: 12%; left: 6%; max-width: 90%; }
+  .gallery-index { inset: 13% 6% auto; width: auto; transform: none; }
+  .gallery-index h2 { margin: 0; font-size: clamp(34px, 8vw, 55px); }
+  .gallery-index strong { display: inline; }
+  .gallery-controls { position: absolute; top: 63svh; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .gallery-controls button { flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 0; font-size: 11px; }
+  .gallery-controls svg { display: none; }
+  .gallery-flight { left: 0; }
+  .tour-selectors { bottom: 11%; }
+  .orbit-card { top: 65%; min-height: 140px; width: min(70vw, 320px); padding: 15px 18px; }
+  .orbit-card h3 { font-size: 27px; }
+  .flight-image { width: min(74vw, 54vh); aspect-ratio: 1.1; top: 49%; }
+}
+@media (prefers-reduced-motion: reduce), (max-height: 500px) {
+  .tour-scene { height: auto; }
+  .tour-stage { position: relative; height: auto; min-height: 100svh; }
+  .opening-stage { min-height: max(440px, 100svh); }
+  .gallery-index { position: static; width: auto; transform: none; margin-bottom: 20px; }
+  .gallery-controls { display: none; }
+  .gallery-flight { left: auto; }
+  .title-lockup { transform: translate(-50%, -50%); opacity: 1; }
+  .feature-stage, .gallery-stage { padding: 110px max(20px, 6%) 80px; }
+  .tour-scene-heading, .gallery-stage .tour-scene-heading { position: relative; top: auto; left: auto; max-width: none; margin-bottom: 22px; }
+  .headphone-cloud { position: relative; height: 280px; }
+  .feature-orbit, .gallery-flight { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+  .orbit-card, .flight-image { position: relative; inset: auto; transform: none !important; opacity: 1 !important; width: 100%; pointer-events: auto !important; }
+  .tour-selectors { display: none; }
+  .about-stage { min-height: max(480px, 100svh); }
+}

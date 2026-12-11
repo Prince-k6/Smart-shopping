@@ -4,13 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#eef6ff',
-          100: '#d9ebff',
-          500: '#2563eb',
-          600: '#1d4ed8',
-          700: '#1e40af',
-        },
+        canvas: '#111625',
+        panel: '#1a2031',
+        inset: '#21283a',
+        line: '#434757',
+        paper: '#f6efdd',
+        copy: '#d1d0cb',
+        muted: '#acaeba',
+        honey: '#f2cf77',
+        brass: '#71562b',
       },
     },
   },
