@@ -73,11 +73,11 @@ export function MethodologyPage() {
               predicts a decline larger than its test MAE.
             </li>
             <li>
-              <strong>Platform Limitations:</strong> Amazon India Creators API and Flipkart Affiliate API require
-              partner credentials (<code>PENDING_APPROVAL</code> until configured). Croma, Blinkit, Zepto, and
-              Swiggy Instamart provide no free public or affiliate search APIs and are marked{' '}
-              <code>UNAVAILABLE</code> for automated live scraping to respect Terms of Service and anti-bot
-              policies.
+              <strong>Platform Access & Credit Governance:</strong> When <code>QUICKCOMMERCE_API_KEY</code> is
+              configured, all six target platforms (Amazon India, Flipkart, Blinkit, Zepto, Swiggy Instamart, and Croma
+              URL lookup) are <code>ACTIVE</code> via QuickCommerceAPI, backed by a 12-hour SQLite{' '}
+              <code>SearchCache</code> to avoid duplicate credit consumption. Without keys, connectors honestly report{' '}
+              <code>PENDING_APPROVAL</code> or <code>UNAVAILABLE</code> rather than scraping or fabricating data.
             </li>
           </ul>
         </section>

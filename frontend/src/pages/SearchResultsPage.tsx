@@ -376,6 +376,15 @@ export function SearchResultsPage() {
                         {product.offer_count} Offers Compared
                       </span>
                     )}
+                    {product.observation_count >= 10 ? (
+                      <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                        ML Forecast Ready
+                      </span>
+                    ) : product.observation_count >= 5 ? (
+                      <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                        AI Verdict Ready
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 

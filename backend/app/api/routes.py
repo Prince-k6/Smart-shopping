@@ -316,6 +316,7 @@ def get_deals_feed(
     category: Optional[str] = Query(default=None),
     retailer: Optional[str] = Query(default=None),
     multi_store_only: bool = Query(default=False),
+    min_observations: int = Query(default=0, ge=0),
     sort_by: str = Query(default="score"),
     limit: int = Query(default=24, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -325,6 +326,7 @@ def get_deals_feed(
         category=category,
         retailer=retailer,
         multi_store_only=multi_store_only,
+        min_observations=min_observations,
         sort_by=sort_by,
         limit=limit,
     )

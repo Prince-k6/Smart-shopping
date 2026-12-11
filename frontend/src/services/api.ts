@@ -132,6 +132,7 @@ export interface HotDealItem {
   highest_store_price: number | null
   cross_store_savings: number | null
   offer_count: number
+  observation_count: number
   retailers: string[]
   deal_score: number
   verdict: string
@@ -388,6 +389,7 @@ export const api = {
     category?: string
     retailer?: string
     multi_store_only?: boolean
+    min_observations?: number
     sort_by?: 'score' | 'savings' | 'discount'
     limit?: number
   }) => apiClient.get<DealsFeedResponse>('/deals', { params }).then((r) => r.data),

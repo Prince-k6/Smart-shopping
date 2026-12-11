@@ -295,6 +295,7 @@ class HotDealItem(BaseModel):
     highest_store_price: Optional[float] = None
     cross_store_savings: Optional[float] = None
     offer_count: int
+    observation_count: int = 0
     retailers: list[str] = Field(default_factory=list)
     deal_score: int
     verdict: str

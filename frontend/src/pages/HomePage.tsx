@@ -96,12 +96,12 @@ export function HomePage() {
 
   return (
     <div className="space-y-12 pb-16">
-      {/* Buyhatke-Inspired Hero */}
+      {/* Hero Section */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-900 px-6 py-12 text-white shadow-xl sm:px-12 sm:py-14">
         <div className="mx-auto max-w-4xl text-center">
           <div className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold text-emerald-200 backdrop-blur">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Buyhatke-Inspired Smart Shopping • Price Graph • Deal Score • Spend Lens</span>
+            <span>PriceLens Smart Shopping • Price Graph • Deal Score • Spend Lens</span>
             {creditsAvailable !== null && (
               <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-emerald-500/25 px-2 py-0.5 text-[11px] font-bold text-emerald-100">
                 <Coins className="h-3 w-3" />
@@ -225,12 +225,14 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Buyhatke Core Toolkit Strip */}
+      {/* Smart Shopping Toolkit Strip */}
       <section>
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-slate-900">Smart Shopping Toolkit</h2>
-            <p className="text-sm text-slate-500">Everything you expect from a Buyhatke-grade shopping assistant.</p>
+            <p className="text-sm text-slate-500">
+              Real-time cross-store comparison, historical price tracking, and AI-guided buying decisions.
+            </p>
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

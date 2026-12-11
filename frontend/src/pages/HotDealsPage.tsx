@@ -1,4 +1,4 @@
-import { ArrowRight, Flame, Layers, Sparkles, Tag } from 'lucide-react'
+import { ArrowRight, BrainCircuit, Flame, Layers, Sparkles, Tag } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatINR } from '../components/StatusBadge'
@@ -10,6 +10,7 @@ export function HotDealsPage() {
   const [category, setCategory] = useState('')
   const [retailer, setRetailer] = useState('')
   const [multiStoreOnly, setMultiStoreOnly] = useState(false)
+  const [minObs, setMinObs] = useState(0)
   const [sortBy, setSortBy] = useState<'score' | 'savings' | 'discount'>('score')
   const [loading, setLoading] = useState(true)
 
@@ -21,6 +22,7 @@ export function HotDealsPage() {
           category: category || undefined,
           retailer: retailer || undefined,
           multi_store_only: multiStoreOnly,
+          min_observations: minObs > 0 ? minObs : undefined,
           sort_by: sortBy,
           limit: 36,
         }),
@@ -31,7 +33,7 @@ export function HotDealsPage() {
     } finally {
       setLoading(false)
     }
-  }, [category, retailer, multiStoreOnly, sortBy])
+  }, [category, retailer, multiStoreOnly, minObs, sortBy])
 
   useEffect(() => {
     loadDeals()
@@ -52,7 +54,7 @@ export function HotDealsPage() {
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-200">
               <Flame className="h-3.5 w-3.5 text-orange-400" />
-              Buyhatke-Style Hot Deals • 0 API Credits Used
+              Verified Hot Deals • 0 API Credits Used
             </div>
             <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
               Verified Hot Deals & Cross-Store Savings
@@ -89,6 +91,19 @@ export function HotDealsPage() {
         >
           <Layers className="h-3.5 w-3.5" />
           Multi-Store Compared Only
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMinObs((v) => (v === 5 ? 0 : 5))}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+            minObs >= 5
+              ? 'border-indigo-600 bg-indigo-600 text-white'
+              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          <BrainCircuit className="h-3.5 w-3.5" />
+          AI Verdict Ready (5+ obs)
         </button>
 
         <select
@@ -213,6 +228,15 @@ export function HotDealsPage() {
                           {r}
                         </span>
                       ))}
+                      {deal.observation_count >= 10 ? (
+                        <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">
+                          ML Ready ({deal.observation_count} obs)
+                        </span>
+                      ) : deal.observation_count >= 5 ? (
+                        <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                          AI Verdict ({deal.observation_count} obs)
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </div>

@@ -134,6 +134,7 @@ def get_hot_deals_feed(
     category: Optional[str] = None,
     retailer: Optional[str] = None,
     multi_store_only: bool = False,
+    min_observations: int = 0,
     sort_by: str = "score",
     limit: int = 24,
 ) -> DealsFeedResponse:
@@ -200,6 +201,8 @@ def get_hot_deals_feed(
             multi_store_count += 1
         if multi_store_only and len(retailers) < 2:
             continue
+        if min_observations > 0 and len(all_prices) < min_observations:
+            continue
         if retailer and retailer.strip().lower() not in retailers:
             continue
 
@@ -255,6 +258,7 @@ def get_hot_deals_feed(
                 highest_store_price=highest_price,
                 cross_store_savings=cross_store_savings,
                 offer_count=len(offer_rows),
+                observation_count=len(all_prices),
                 retailers=retailers,
                 deal_score=final_score,
                 verdict=verdict,

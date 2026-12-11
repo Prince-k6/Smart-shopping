@@ -171,6 +171,31 @@ export function Navbar() {
           )}
         </div>
       </div>
+
+      {/* Responsive mobile nav strip */}
+      <nav className="flex items-center gap-1 overflow-x-auto border-t border-slate-100 px-4 py-1.5 md:hidden">
+        <NavLink to="/" className={navLinkClass}>
+          Home
+        </NavLink>
+        <NavLink to="/deals" className={navLinkClass}>
+          Hot Deals
+        </NavLink>
+        <NavLink to="/search" className={navLinkClass}>
+          Compare
+        </NavLink>
+        <NavLink to="/spend-lens" className={navLinkClass}>
+          Spend Lens
+        </NavLink>
+        <NavLink to="/dashboard" className={navLinkClass}>
+          Watchlist
+        </NavLink>
+        <NavLink to="/integrations" className={navLinkClass}>
+          APIs
+        </NavLink>
+        <NavLink to="/methodology" className={navLinkClass}>
+          ML
+        </NavLink>
+      </nav>
     </header>
   )
 }

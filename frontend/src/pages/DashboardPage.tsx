@@ -115,7 +115,7 @@ export function DashboardPage() {
         </p>
         <Link
           to="/auth"
-          className="mt-5 inline-block rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+          className="mt-5 inline-block rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
         >
           Sign In / Register
         </Link>
@@ -368,7 +368,7 @@ export function DashboardPage() {
           </div>
           <button
             type="submit"
-            className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+            className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
           >
             Submit Price Observation
           </button>
