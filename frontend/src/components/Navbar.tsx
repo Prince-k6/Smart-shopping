@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
 
 const destinations = [
-  ['/', 'Home'],
+  ['/home', 'Home'],
   ['/deals', 'Hot Deals'],
   ['/search', 'Compare'],
   ['/spend-lens', 'Spend Lens'],
@@ -46,13 +46,13 @@ export function Navbar() {
       }
     }}>
       <div className="masthead-inner">
-        <Link className="wordmark" to="/" aria-label="PriceLens India home">
+        <Link className="wordmark" to="/" aria-label="PriceLens introduction">
           <span className="lens-mark" aria-hidden="true"><i /><i /><i /></span>
           <span>PriceLens</span><small>India</small>
         </Link>
         <nav id="main-navigation" aria-label="Main navigation" className={panel === 'menu' ? 'main-nav is-open' : 'main-nav'}>
           {destinations.map(([path, name]) => (
-            <NavLink key={path} to={path} end={path === '/'} onClick={() => setPanel(null)}>
+            <NavLink key={path} to={path} end onClick={() => setPanel(null)}>
               {name}{path === '/dashboard' && unreadAlerts > 0 && <b className="alert-count">{unreadAlerts}</b>}
             </NavLink>
           ))}
@@ -65,7 +65,7 @@ export function Navbar() {
           </button>
           {user ? <>
             <Link className="account-name" to="/dashboard">{user.name}</Link>
-            <button className="account-action" onClick={() => { logout(); navigate('/') }}>Logout</button>
+            <button className="account-action" onClick={() => { logout(); navigate('/home') }}>Logout</button>
           </> : <Link className="account-action" to="/auth">Sign In <ArrowUpRight size={15} /></Link>}
           <button type="button" className="round-action menu-toggle" aria-controls="main-navigation" aria-expanded={panel === 'menu'}
             aria-label={panel === 'menu' ? 'Close navigation' : 'Open navigation'} ref={menuToggle}

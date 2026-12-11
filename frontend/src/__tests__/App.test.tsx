@@ -40,7 +40,29 @@ describe('PriceLens India Frontend', () => {
     vi.mocked(api.getCategories).mockResolvedValue([])
   })
 
-  it('shows catalog search on the homepage and links to retailer status through APIs', async () => {
+  it('opens the intro first and links its four features and gallery images to the shopping routes', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    vi.stubGlobal('scrollTo', vi.fn())
+    try {
+      render(<App />)
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('PriceLensIndia')
+      for (const [label, route] of Object.entries({
+        'Hot Deals': '/deals', 'Compare Deals': '/search', 'Spend Lens': '/spend-lens', 'Watchlist': '/dashboard',
+      })) {
+        expect(screen.getByRole('link', { name: 'Open ' + label })).toHaveAttribute('href', route)
+        expect(screen.getByRole('heading', { name: label }).closest('a')).toHaveAttribute('href', route)
+      }
+      expect(api.searchProducts).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('link', { name: 'Enter site' }))
+      expect(await screen.findByPlaceholderText(/Search by product name/i)).toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+      window.history.replaceState(null, '', '/')
+    }
+  })
+
+  it('shows catalog search on the shopping homepage and links to retailer status through APIs', async () => {
+    window.history.replaceState(null, '', '/home')
     render(<App />)
     expect(screen.getByPlaceholderText(/Search by product name/i)).toBeInTheDocument()
     expect(await screen.findByText(/No tracked categories in the database yet/i)).toBeInTheDocument()
