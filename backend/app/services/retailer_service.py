@@ -113,7 +113,7 @@ async def search_active_connectors(
     lat: Optional[float] = None,
     lon: Optional[float] = None,
     pincode: Optional[str] = None,
-    skip_qc_connectors: bool = False,
+    cached_qc_platforms: Optional[set[str]] = None,
 ) -> tuple[list[NormalizedListing], list[dict[str, str]], list[str]]:
     """
     Query active connectors concurrently without letting one failure break others.
@@ -136,7 +136,7 @@ async def search_active_connectors(
         if status_info.status != IntegrationState.ACTIVE:
             direct_connectors.append(connector)
         elif _is_qc_searchable(connector):
-            if not skip_qc_connectors:
+            if not cached_qc_platforms or connector.retailer_key not in cached_qc_platforms:
                 qc_group_keys.append(connector.retailer_key)
         elif isinstance(connector, QuickCommercePlatformConnector) and not connector.supports_keyword_search:
             # Croma supports /v1/item lookup, not keyword search

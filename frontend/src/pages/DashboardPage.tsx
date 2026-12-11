@@ -108,14 +108,14 @@ export function DashboardPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <h1 className="text-xl font-bold text-slate-900">Your Shopping Intelligence Dashboard</h1>
-        <p className="mt-2 text-sm text-slate-600">
+      <div className="mx-auto max-w-lg rounded-2xl border border-line bg-panel p-8 text-center shadow-sm">
+        <h1 className="text-xl font-bold text-paper">Your Shopping Intelligence Dashboard</h1>
+        <p className="mt-2 text-sm text-copy">
           Sign in or register to manage your watchlist, target prices, price-drop alerts, and observed price submissions.
         </p>
         <Link
           to="/auth"
-          className="mt-5 inline-block rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+          className="mt-5 inline-block rounded-xl bg-brass px-5 py-2.5 text-sm font-semibold text-white hover:bg-yellow-800"
         >
           Sign In / Register
         </Link>
@@ -126,21 +126,21 @@ export function DashboardPage() {
   return (
     <div className="space-y-8 pb-16">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">Dashboard — {user.name}</h1>
-        <p className="text-sm text-slate-500">Manage tracked products, target-price alerts, and verified price submissions.</p>
+        <h1 className="text-2xl font-extrabold text-paper">Dashboard — {user.name}</h1>
+        <p className="text-sm text-muted">Manage tracked products, target-price alerts, and verified price submissions.</p>
       </div>
 
       {/* Price Alerts */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <Bell className="h-5 w-5 text-rose-600" />
-          <h2 className="text-lg font-bold text-slate-900">Price-Drop Alerts</h2>
+          <Bell className="h-5 w-5 text-rose-200" />
+          <h2 className="text-lg font-bold text-paper">Price-Drop Alerts</h2>
         </div>
 
         {loading ? (
-          <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-xl bg-inset" />
         ) : alerts.length === 0 ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             No alerts triggered yet. Alerts fire automatically when a verified price drops to or below your target price.
           </p>
         ) : (
@@ -149,21 +149,21 @@ export function DashboardPage() {
               <div
                 key={alert.id}
                 className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${
-                  alert.is_read ? 'border-slate-200 bg-slate-50' : 'border-emerald-300 bg-emerald-50'
+                  alert.is_read ? 'border-line bg-canvas' : 'border-brass bg-yellow-950'
                 }`}
               >
                 <div>
-                  <Link to={`/products/${alert.product_id}`} className="text-sm font-bold text-slate-900 hover:underline">
+                  <Link to={`/products/${alert.product_id}`} className="text-sm font-bold text-paper hover:underline">
                     {alert.message}
                   </Link>
-                  <div className="mt-1 text-xs text-slate-500">
+                  <div className="mt-1 text-xs text-muted">
                     {new Date(alert.created_at).toLocaleString('en-IN')}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleToggleAlertRead(alert)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-copy hover:bg-inset"
                 >
                   <Check className="h-3.5 w-3.5" />
                   {alert.is_read ? 'Mark Unread' : 'Mark Read'}
@@ -175,17 +175,17 @@ export function DashboardPage() {
       </section>
 
       {/* Watchlist */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">Tracked Watchlist</h2>
+      <section className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
+        <h2 className="mb-4 text-lg font-bold text-paper">Tracked Watchlist</h2>
         {watchlist.length === 0 ? (
-          <p className="text-sm text-slate-500">
-            Your watchlist is empty. Open any product from <Link to="/search" className="text-brand-600 underline">Search</Link> to track it.
+          <p className="text-sm text-muted">
+            Your watchlist is empty. Open any product from <Link to="/search" className="text-honey underline">Search</Link> to track it.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <tr className="border-b border-line text-xs uppercase text-muted">
                   <th className="py-2">Product</th>
                   <th className="py-2">Current Lowest</th>
                   <th className="py-2">Target Price</th>
@@ -195,16 +195,16 @@ export function DashboardPage() {
               </thead>
               <tbody>
                 {watchlist.map((item) => (
-                  <tr key={item.id} className="border-b border-slate-100">
+                  <tr key={item.id} className="border-b border-line">
                     <td className="py-3">
-                      <Link to={`/products/${item.product_id}`} className="font-semibold text-brand-700 hover:underline">
+                      <Link to={`/products/${item.product_id}`} className="font-semibold text-honey hover:underline">
                         {item.canonical_name}
                       </Link>
                     </td>
-                    <td className="py-3 font-bold text-slate-900">
+                    <td className="py-3 font-bold text-paper">
                       {formatINR(item.current_lowest_price)}
                       {item.cheapest_retailer && (
-                        <span className="ml-1.5 text-xs font-normal uppercase text-slate-500">
+                        <span className="ml-1.5 text-xs font-normal uppercase text-muted">
                           ({item.cheapest_retailer})
                         </span>
                       )}
@@ -219,12 +219,12 @@ export function DashboardPage() {
                           onChange={(e) =>
                             setEditingTarget((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
-                          className="w-28 rounded-lg border border-slate-200 px-2.5 py-1 text-sm"
+                          className="w-28 rounded-lg border border-line px-2.5 py-1 text-sm"
                         />
                         <button
                           type="button"
                           onClick={() => handleUpdateTarget(item.id)}
-                          className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                          className="rounded-lg bg-inset px-2.5 py-1 text-xs font-semibold text-copy hover:bg-inset"
                         >
                           Update
                         </button>
@@ -232,11 +232,11 @@ export function DashboardPage() {
                     </td>
                     <td className="py-3">
                       {item.target_met ? (
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                        <span className="rounded-full bg-yellow-950 px-2.5 py-0.5 text-xs font-semibold text-honey">
                           Target Met
                         </span>
                       ) : (
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                        <span className="rounded-full bg-inset px-2.5 py-0.5 text-xs font-medium text-copy">
                           Monitoring
                         </span>
                       )}
@@ -246,7 +246,7 @@ export function DashboardPage() {
                         type="button"
                         onClick={() => handleRemoveWatchlist(item.id)}
                         aria-label={`Remove ${item.canonical_name}`}
-                        className="inline-flex items-center gap-1 rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                        className="inline-flex items-center gap-1 rounded-lg p-1.5 text-rose-200 hover:bg-rose-950"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -261,21 +261,21 @@ export function DashboardPage() {
 
       {/* Record User-Provided Observations */}
       <section className="grid gap-6 lg:grid-cols-2">
-        <form onSubmit={handleSubmitObservation} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+        <form onSubmit={handleSubmitObservation} className="rounded-2xl border border-line bg-panel p-6 shadow-sm space-y-3">
           <div className="flex items-center gap-2">
-            <PlusCircle className="h-5 w-5 text-brand-600" />
-            <h2 className="text-lg font-bold text-slate-900">Record Observed Retailer Price</h2>
+            <PlusCircle className="h-5 w-5 text-honey" />
+            <h2 className="text-lg font-bold text-paper">Record Observed Retailer Price</h2>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Explicitly user-submitted observations are stored with source <code>user_submitted</code> and matched into canonical products.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Retailer</label>
+              <label className="block text-xs font-semibold text-copy">Retailer</label>
               <select
                 value={retailer}
                 onChange={(e) => setRetailer(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
               >
                 <option value="amazon">Amazon India</option>
                 <option value="flipkart">Flipkart</option>
@@ -286,11 +286,11 @@ export function DashboardPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Availability</label>
+              <label className="block text-xs font-semibold text-copy">Availability</label>
               <select
                 value={availability}
                 onChange={(e) => setAvailability(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
               >
                 <option value="in_stock">In Stock</option>
                 <option value="out_of_stock">Out of Stock</option>
@@ -298,41 +298,41 @@ export function DashboardPage() {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Product Title</label>
+            <label className="block text-xs font-semibold text-copy">Product Title</label>
             <input
               type="text"
               required
               value={productTitle}
               onChange={(e) => setProductTitle(e.target.value)}
               placeholder="e.g. Samsung Galaxy S24 5G 256GB Onyx Black"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Brand (optional)</label>
+              <label className="block text-xs font-semibold text-copy">Brand (optional)</label>
               <input
                 type="text"
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
                 placeholder="Samsung"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Category (optional)</label>
+              <label className="block text-xs font-semibold text-copy">Category (optional)</label>
               <input
                 type="text"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="Smartphones"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Observed Price (₹)</label>
+              <label className="block text-xs font-semibold text-copy">Observed Price (₹)</label>
               <input
                 type="number"
                 required
@@ -340,57 +340,57 @@ export function DashboardPage() {
                 step="0.01"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Verified MRP (₹ optional)</label>
+              <label className="block text-xs font-semibold text-copy">Verified MRP (₹ optional)</label>
               <input
                 type="number"
                 min="1"
                 step="0.01"
                 value={mrp}
                 onChange={(e) => setMrp(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Retailer Product URL</label>
+            <label className="block text-xs font-semibold text-copy">Retailer Product URL</label>
             <input
               type="url"
               required
               value={productUrl}
               onChange={(e) => setProductUrl(e.target.value)}
               placeholder="https://www.amazon.in/dp/..."
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm"
             />
           </div>
           <button
             type="submit"
-            className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+            className="w-full rounded-xl bg-brass py-2.5 text-sm font-semibold text-white hover:bg-yellow-800"
           >
             Submit Price Observation
           </button>
-          {obsStatus && <p className="text-xs font-medium text-emerald-700">{obsStatus}</p>}
+          {obsStatus && <p className="text-xs font-medium text-honey">{obsStatus}</p>}
         </form>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
           <div className="flex items-center gap-2">
-            <Upload className="h-5 w-5 text-brand-600" />
-            <h2 className="text-lg font-bold text-slate-900">Import Observed History (CSV)</h2>
+            <Upload className="h-5 w-5 text-honey" />
+            <h2 className="text-lg font-bold text-paper">Import Observed History (CSV)</h2>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          <p className="mt-2 text-xs leading-relaxed text-copy">
             Upload a UTF-8 CSV file containing your collected historical price observations. Required columns:
-            <code className="ml-1 rounded bg-slate-100 px-1 py-0.5">retailer, product_title, price, product_url</code>.
-            Optional columns: <code className="rounded bg-slate-100 px-1 py-0.5">brand, category, mrp, availability, collected_at</code>.
+            <code className="ml-1 rounded bg-inset px-1 py-0.5">retailer, product_title, price, product_url</code>.
+            Optional columns: <code className="rounded bg-inset px-1 py-0.5">brand, category, mrp, availability, collected_at</code>.
           </p>
-          <label className="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center hover:border-brand-400">
-            <Upload className="h-7 w-7 text-slate-400" />
-            <span className="mt-2 text-sm font-semibold text-slate-700">Choose CSV File to Import</span>
+          <label className="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-line bg-canvas p-8 text-center hover:border-honey">
+            <Upload className="h-7 w-7 text-muted" />
+            <span className="mt-2 text-sm font-semibold text-copy">Choose CSV File to Import</span>
             <input type="file" accept=".csv,text/csv" onChange={handleCsvUpload} className="hidden" />
           </label>
-          {csvStatus && <p className="mt-3 text-xs font-medium text-emerald-700">{csvStatus}</p>}
+          {csvStatus && <p className="mt-3 text-xs font-medium text-honey">{csvStatus}</p>}
         </div>
       </section>
     </div>

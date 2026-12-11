@@ -123,6 +123,7 @@ def test_quickcommerce_search_cache_prevents_duplicate_credit_burn(client, monke
     get_settings.cache_clear()
 
     api_call_count = 0
+    requests = []
     payload = {
         "status": "success",
         "results": {
@@ -163,6 +164,7 @@ def test_quickcommerce_search_cache_prevents_duplicate_credit_burn(client, monke
     async def mock_get(*_args, **_kwargs):
         nonlocal api_call_count
         api_call_count += 1
+        requests.append(_kwargs["params"])
         return MockResp()
 
     monkeypatch.setattr(httpx.AsyncClient, "get", mock_get)
@@ -188,5 +190,16 @@ def test_quickcommerce_search_cache_prevents_duplicate_credit_burn(client, monke
     assert api_call_count == 1
     assert r2.json()["cache_hit"] is True
     assert r2.json()["credits_spent"] == 0
+
+    # Expanding the comparison only queries the newly added store.
+    expanded = {"q": "amul taaza 1l", "live": "true", "platforms": "blinkit,zepto,amazon"}
+    third = client.get("/api/search", params=expanded)
+    assert third.status_code == 200
+    assert third.json()["credits_spent"] == 1
+    assert requests[-1]["platform"] == "Amazon"
+    fourth = client.get("/api/search", params=expanded)
+    assert fourth.json()["cache_hit"] is True
+    assert fourth.json()["credits_spent"] == 0
+    assert api_call_count == 2
 
     get_settings.cache_clear()

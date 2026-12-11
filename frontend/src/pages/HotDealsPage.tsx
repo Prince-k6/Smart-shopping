@@ -38,7 +38,7 @@ export function HotDealsPage() {
   }, [loadDeals])
 
   const scoreBadgeClass = (score: number) => {
-    if (score >= 75) return 'bg-emerald-600 text-white'
+    if (score >= 75) return 'bg-brass text-white'
     if (score >= 58) return 'bg-teal-600 text-white'
     if (score >= 42) return 'bg-amber-500 text-white'
     return 'bg-rose-600 text-white'
@@ -47,24 +47,24 @@ export function HotDealsPage() {
   return (
     <div className="space-y-6 pb-16">
       {/* Header Banner */}
-      <section className="rounded-3xl bg-gradient-to-r from-slate-900 via-emerald-950 to-teal-900 p-6 text-white shadow-md sm:p-8">
+      <section className="page-banner p-6 text-white shadow-md sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-200">
               <Flame className="h-3.5 w-3.5 text-orange-400" />
-              Buyhatke-Style Hot Deals • 0 API Credits Used
+              Local catalog · 0 API credits
             </div>
             <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
               Verified Hot Deals & Cross-Store Savings
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-200">
+            <p className="mt-1 max-w-2xl text-sm text-copy">
               Every deal below is computed from verified SQLite observations across Amazon, Flipkart, Blinkit, Zepto, and Instamart — filtered for genuine discounts and Deal Scores.
             </p>
           </div>
           {data && (
             <div className="flex gap-3">
               <div className="rounded-2xl bg-white/10 px-4 py-3 text-center backdrop-blur">
-                <div className="text-xs text-slate-300">Tracked Deals</div>
+                <div className="text-xs text-copy">Tracked Deals</div>
                 <div className="text-xl font-extrabold">{data.total_deals}</div>
               </div>
               <div className="rounded-2xl bg-emerald-500/20 px-4 py-3 text-center backdrop-blur">
@@ -77,14 +77,14 @@ export function HotDealsPage() {
       </section>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel p-4 shadow-sm">
         <button
           type="button"
           onClick={() => setMultiStoreOnly((v) => !v)}
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
             multiStoreOnly
-              ? 'border-emerald-600 bg-emerald-600 text-white'
-              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+              ? 'border-honey bg-brass text-white'
+              : 'border-line bg-canvas text-copy hover:bg-inset'
           }`}
         >
           <Layers className="h-3.5 w-3.5" />
@@ -95,7 +95,7 @@ export function HotDealsPage() {
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           aria-label="Filter deals by category"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700"
+          className="rounded-xl border border-line bg-panel px-3 py-2 text-xs font-medium text-copy"
         >
           <option value="">All Categories</option>
           {categories.map((c) => (
@@ -109,7 +109,7 @@ export function HotDealsPage() {
           value={retailer}
           onChange={(e) => setRetailer(e.target.value)}
           aria-label="Filter deals by retailer"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700"
+          className="rounded-xl border border-line bg-panel px-3 py-2 text-xs font-medium text-copy"
         >
           <option value="">All Stores</option>
           <option value="amazon">Amazon India</option>
@@ -121,7 +121,7 @@ export function HotDealsPage() {
         </select>
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">Sort:</span>
+          <span className="text-xs font-semibold text-muted">Sort:</span>
           {(
             [
               { id: 'score', label: 'Deal Score' },
@@ -136,7 +136,7 @@ export function HotDealsPage() {
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                 sortBy === opt.id
                   ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  : 'bg-inset text-copy hover:bg-inset'
               }`}
             >
               {opt.label}
@@ -149,13 +149,13 @@ export function HotDealsPage() {
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="h-64 animate-pulse rounded-2xl bg-slate-200" />
+            <div key={i} className="h-64 animate-pulse rounded-2xl bg-inset" />
           ))}
         </div>
       ) : !data || data.deals.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="text-sm font-semibold text-slate-700">No deals match the current filters.</p>
-          <Link to="/search" className="mt-3 inline-block text-xs font-bold text-emerald-700 underline">
+        <div className="rounded-2xl border border-dashed border-line bg-panel p-10 text-center">
+          <p className="text-sm font-semibold text-copy">No deals match the current filters.</p>
+          <Link to="/search" className="mt-3 inline-block text-xs font-bold text-honey underline">
             Search or fetch live products →
           </Link>
         </div>
@@ -165,7 +165,7 @@ export function HotDealsPage() {
             <Link
               key={deal.product_id}
               to={`/products/${deal.product_id}`}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-emerald-400 hover:shadow-md"
+              className="group flex flex-col justify-between rounded-2xl border border-line bg-panel p-5 shadow-sm transition hover:border-honey hover:shadow-md"
             >
               <div>
                 <div className="mb-3 flex items-start justify-between gap-2">
@@ -178,26 +178,26 @@ export function HotDealsPage() {
                     {deal.deal_score}/100 • {deal.verdict}
                   </span>
                   {deal.cross_store_savings && deal.cross_store_savings > 0 ? (
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                    <span className="rounded-full bg-yellow-950 px-2.5 py-0.5 text-[11px] font-bold text-honey">
                       Save {formatINR(deal.cross_store_savings)}
                     </span>
                   ) : deal.discount_pct && deal.discount_pct > 0 ? (
-                    <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800">
+                    <span className="rounded-full bg-orange-950 px-2.5 py-0.5 text-[11px] font-bold text-orange-200">
                       {deal.discount_pct.toFixed(0)}% OFF MRP
                     </span>
                   ) : null}
                 </div>
 
                 <div className="flex gap-3">
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-1">
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas p-1">
                     {deal.image_url ? (
                       <img src={deal.image_url} alt={deal.canonical_name} className="h-full w-full object-contain" />
                     ) : (
-                      <Tag className="h-6 w-6 text-slate-300" />
+                      <Tag className="h-6 w-6 text-copy" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="line-clamp-2 text-sm font-bold text-slate-900 group-hover:text-emerald-700">
+                    <h3 className="line-clamp-2 text-sm font-bold text-paper group-hover:text-honey">
                       {deal.canonical_name}
                     </h3>
                     <div className="mt-1 flex flex-wrap gap-1">
@@ -206,8 +206,8 @@ export function HotDealsPage() {
                           key={r}
                           className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                             r === deal.best_retailer
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-yellow-950 text-honey'
+                              : 'bg-inset text-copy'
                           }`}
                         >
                           {r}
@@ -218,20 +218,20 @@ export function HotDealsPage() {
                 </div>
               </div>
 
-              <div className="mt-4 border-t border-slate-100 pt-3">
+              <div className="mt-4 border-t border-line pt-3">
                 <div className="flex items-baseline justify-between">
                   <div>
-                    <div className="text-[11px] font-medium text-slate-500">
-                      Best on <span className="font-bold text-slate-800">{deal.best_retailer_display}</span>
+                    <div className="text-[11px] font-medium text-muted">
+                      Best on <span className="font-bold text-paper">{deal.best_retailer_display}</span>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-extrabold text-emerald-700">{formatINR(deal.best_price)}</span>
+                      <span className="text-xl font-extrabold text-honey">{formatINR(deal.best_price)}</span>
                       {deal.mrp && deal.mrp > deal.best_price && (
-                        <span className="text-xs text-slate-400 line-through">{formatINR(deal.mrp)}</span>
+                        <span className="text-xs text-muted line-through">{formatINR(deal.mrp)}</span>
                       )}
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-honey">
                     Price Graph <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>

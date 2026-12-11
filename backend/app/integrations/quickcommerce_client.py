@@ -192,7 +192,14 @@ class QuickCommerceClient:
         listings: list[NormalizedListing] = []
         errors: list[dict[str, str]] = []
         results_by_platform = payload.get("results") or payload.get("data", {}).get("results") or {}
-        platform_errors = payload.get("errors") or {}
+        data = payload.get("data") or {}
+        platform_errors = dict(payload.get("errors") or data.get("errors") or {})
+        for failed in data.get("failed_platforms") or []:
+            if isinstance(failed, str):
+                platform_errors.setdefault(failed, "The store did not return a response.")
+            elif isinstance(failed, dict) and failed.get("platform"):
+                platform_errors.setdefault(failed["platform"], failed.get("error") or "Store unavailable.")
+
 
         for plat_name, items in results_by_platform.items():
             ret_key = QC_REVERSE_PLATFORM_MAP.get(plat_name.lower(), plat_name.lower())

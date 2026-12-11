@@ -1,8 +1,10 @@
 """Search service: queries active connectors concurrently and searches persisted canonical products."""
 
+import asyncio
 import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+from weakref import WeakValueDictionary
 
 from rapidfuzz import fuzz
 from sqlalchemy import func, select
@@ -20,6 +22,10 @@ from backend.app.services.retailer_service import (
 )
 from ml.product_matching.attribute_extractor import extract_attributes
 from ml.product_matching.normalizer import normalize_text
+
+
+# Serialize overlapping live lookups until their SQLite cache writes are committed.
+_query_locks: WeakValueDictionary[tuple[str, str], asyncio.Lock] = WeakValueDictionary()
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -93,75 +99,68 @@ async def search_products(
     if clean_query and run_live_connectors:
         norm_q_cache = normalize_text(clean_query)
         use_pin = str(pincode or settings.default_pincode).strip()
-        target_qc = get_target_qc_platforms(retailer_filter=retailer, platforms=platforms)
-        skip_qc = False
-
-        if target_qc and not force_refresh:
-            now = datetime.now(timezone.utc)
-            exact_key = _make_cache_key(norm_q_cache, target_qc, use_pin)
-            cache_row = db.scalar(select(SearchCache).where(SearchCache.cache_key == exact_key))
-            if cache_row is None:
-                # Check if a superset cached query for the same query & pincode covers target_qc
-                candidates = db.scalars(
-                    select(SearchCache).where(
-                        SearchCache.query == norm_q_cache,
-                        SearchCache.pincode == use_pin,
-                    )
-                ).all()
-                for cand in candidates:
-                    if _ensure_utc(cand.expires_at) > now:
-                        cached_plats = set(cand.platforms_csv.split(","))
-                        if set(target_qc).issubset(cached_plats):
-                            cache_row = cand
-                            break
-            if cache_row is not None and _ensure_utc(cache_row.expires_at) > now:
-                skip_qc = True
-                cache_hit = True
-                cached_at = _ensure_utc(cache_row.created_at)
-                queried_platforms = target_qc
-
-        live_listings, live_errors, actual_qc = await search_active_connectors(
-            db,
-            clean_query,
-            retailer_filter=retailer,
-            platforms=platforms,
-            lat=lat,
-            lon=lon,
-            pincode=pincode,
-            skip_qc_connectors=skip_qc,
-        )
-        for listing in live_listings:
-            persist_listing_and_observation(db, listing)
-
-        if actual_qc:
-            queried_platforms = actual_qc
-            failed_qc = {e["retailer"] for e in live_errors}
-            # QuickCommerceAPI bills per queried platform; track successful cache entry
-            credits_spent = len(actual_qc)
-            if len(failed_qc) < len(actual_qc):
+        lock = _query_locks.setdefault((norm_q_cache, use_pin), asyncio.Lock())
+        async with lock:
+            target_qc = get_target_qc_platforms(retailer_filter=retailer, platforms=platforms)
+            covered: set[str] = set()
+            if target_qc and not force_refresh:
                 now = datetime.now(timezone.utc)
-                exact_key = _make_cache_key(norm_q_cache, actual_qc, use_pin)
-                existing_cache = db.scalar(select(SearchCache).where(SearchCache.cache_key == exact_key))
-                expires = now + timedelta(hours=max(1, settings.qc_cache_ttl_hours))
-                if existing_cache is None:
-                    db.add(
-                        SearchCache(
-                            cache_key=exact_key,
-                            query=norm_q_cache,
-                            platforms_csv=",".join(sorted(actual_qc)),
-                            pincode=use_pin,
-                            credits_cost=credits_spent,
-                            listings_found=len(live_listings),
-                            created_at=now,
-                            expires_at=expires,
+                rows = db.scalars(select(SearchCache).where(
+                    SearchCache.query == norm_q_cache,
+                    SearchCache.pincode == use_pin,
+                    SearchCache.expires_at > now,
+                ).order_by(SearchCache.created_at.desc())).all()
+                for row in rows:
+                    newly_covered = set(row.platforms_csv.split(",")).intersection(target_qc) - covered
+                    if newly_covered:
+                        covered.update(newly_covered)
+                        cached_at = _ensure_utc(row.created_at)
+                cache_hit = covered == set(target_qc)
+                if cache_hit:
+                    queried_platforms = target_qc
+
+            live_listings, live_errors, actual_qc = await search_active_connectors(
+                db,
+                clean_query,
+                retailer_filter=retailer,
+                platforms=platforms,
+                lat=lat,
+                lon=lon,
+                pincode=pincode,
+                cached_qc_platforms=covered,
+            )
+            for listing in live_listings:
+                persist_listing_and_observation(db, listing)
+
+            if actual_qc:
+                queried_platforms = actual_qc
+                failed_qc = {e["retailer"] for e in live_errors}
+                successful_qc = [key for key in actual_qc if key not in failed_qc]
+                credits_spent = len(successful_qc)
+                if successful_qc:
+                    now = datetime.now(timezone.utc)
+                    exact_key = _make_cache_key(norm_q_cache, successful_qc, use_pin)
+                    existing_cache = db.scalar(select(SearchCache).where(SearchCache.cache_key == exact_key))
+                    expires = now + timedelta(hours=max(1, settings.qc_cache_ttl_hours))
+                    if existing_cache is None:
+                        db.add(
+                            SearchCache(
+                                cache_key=exact_key,
+                                query=norm_q_cache,
+                                platforms_csv=",".join(sorted(successful_qc)),
+                                pincode=use_pin,
+                                credits_cost=credits_spent,
+                                listings_found=len(live_listings),
+                                created_at=now,
+                                expires_at=expires,
+                            )
                         )
-                    )
-                else:
-                    existing_cache.credits_cost = credits_spent
-                    existing_cache.listings_found = len(live_listings)
-                    existing_cache.created_at = now
-                    existing_cache.expires_at = expires
-                db.commit()
+                    else:
+                        existing_cache.credits_cost = credits_spent
+                        existing_cache.listings_found = len(live_listings)
+                        existing_cache.created_at = now
+                        existing_cache.expires_at = expires
+                    db.commit()
 
     retailer_statuses = sync_and_list_statuses(db)
 
