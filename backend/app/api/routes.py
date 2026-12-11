@@ -237,9 +237,6 @@ async def lookup_product_by_url(
         listing = await QuickCommerceClient.get_item(
             retailer_key,
             item_id=item_id,
-            lat=payload.lat,
-            lon=payload.lon,
-            pincode=payload.pincode,
         )
     except Exception as exc:
         raise HTTPException(
@@ -291,9 +288,6 @@ async def search_endpoint(
     platforms: Optional[str] = Query(default=None, description="Comma-separated platforms for live fetch"),
     live: bool = Query(default=True, description="Query active live connectors when true"),
     force_refresh: bool = Query(default=False, description="Bypass SQLite cache and fetch fresh live data"),
-    lat: Optional[float] = Query(default=None),
-    lon: Optional[float] = Query(default=None),
-    pincode: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
 ) -> SearchResponse:
     platform_list = [p.strip().lower() for p in platforms.split(",") if p.strip()] if platforms else None
@@ -305,9 +299,6 @@ async def search_endpoint(
         platforms=platform_list,
         run_live_connectors=live,
         force_refresh=force_refresh,
-        lat=lat,
-        lon=lon,
-        pincode=pincode,
     )
 
 

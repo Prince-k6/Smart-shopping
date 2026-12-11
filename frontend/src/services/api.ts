@@ -339,13 +339,10 @@ export const api = {
         message?: string
       }>('/integrations/credits')
       .then((r) => r.data),
-  lookupUrl: (url: string, lat?: number, lon?: number, pincode?: string, forceRefresh = false) =>
+  lookupUrl: (url: string, forceRefresh = false) =>
     apiClient
       .post<UrlLookupResponse>('/integrations/lookup-url', {
         url,
-        ...(lat !== undefined ? { lat } : {}),
-        ...(lon !== undefined ? { lon } : {}),
-        ...(pincode ? { pincode } : {}),
         ...(forceRefresh ? { force_refresh: true } : {}),
       })
       .then((r) => r.data),
@@ -359,9 +356,6 @@ export const api = {
       live?: boolean
       forceRefresh?: boolean
       platforms?: string[]
-      lat?: number
-      lon?: number
-      pincode?: string
     }
   ) =>
     apiClient
@@ -378,9 +372,6 @@ export const api = {
             : {}),
           ...(retailer ? { retailer } : {}),
           ...(category ? { category } : {}),
-          ...(options?.lat !== undefined ? { lat: options.lat } : {}),
-          ...(options?.lon !== undefined ? { lon: options.lon } : {}),
-          ...(options?.pincode ? { pincode: options.pincode } : {}),
         },
       })
       .then((r) => r.data),

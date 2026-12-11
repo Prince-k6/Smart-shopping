@@ -18,7 +18,7 @@ from backend.app.services.retailer_service import (
     search_active_connectors,
     sync_and_list_statuses,
 )
-from ml.product_matching.attribute_extractor import extract_attributes
+from ml.product_matching.attribute_extractor import extract_attributes, infer_category
 from ml.product_matching.normalizer import normalize_text
 
 
@@ -28,8 +28,8 @@ def _ensure_utc(dt: datetime) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
-def _make_cache_key(norm_query: str, platforms: list[str], pincode: str) -> str:
-    raw = f"{norm_query}|{','.join(sorted(platforms))}|{pincode}"
+def _make_cache_key(norm_query: str, platforms: list[str]) -> str:
+    raw = f"{norm_query}|{','.join(sorted(platforms))}|across-india"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
 
 
@@ -52,7 +52,14 @@ def build_product_summary(db: Session, product: Product) -> ProductSummaryOut:
         brand=product.brand,
         model=product.model,
         variant=product.variant,
-        category=product.category,
+        category=infer_category(
+            " ".join(
+                part
+                for part in [product.canonical_name, product.brand or "", product.variant or ""]
+                if part
+            ),
+            product.category,
+        ),
         attributes=product.attributes or {},
         lowest_current_price=cheapest.price if cheapest else None,
         cheapest_retailer=cheapest.retailer if cheapest else None,
@@ -71,9 +78,6 @@ async def search_products(
     platforms: Optional[list[str]] = None,
     run_live_connectors: bool = True,
     force_refresh: bool = False,
-    lat: Optional[float] = None,
-    lon: Optional[float] = None,
-    pincode: Optional[str] = None,
 ) -> SearchResponse:
     """
     Execute product search:
@@ -92,20 +96,19 @@ async def search_products(
 
     if clean_query and run_live_connectors:
         norm_q_cache = normalize_text(clean_query)
-        use_pin = str(pincode or settings.default_pincode).strip()
         target_qc = get_target_qc_platforms(retailer_filter=retailer, platforms=platforms)
         skip_qc = False
 
         if target_qc and not force_refresh:
             now = datetime.now(timezone.utc)
-            exact_key = _make_cache_key(norm_q_cache, target_qc, use_pin)
+            exact_key = _make_cache_key(norm_q_cache, target_qc)
             cache_row = db.scalar(select(SearchCache).where(SearchCache.cache_key == exact_key))
             if cache_row is None:
-                # Check if a superset cached query for the same query & pincode covers target_qc
+                # Check if a superset cached query covers the target platforms across India
                 candidates = db.scalars(
                     select(SearchCache).where(
                         SearchCache.query == norm_q_cache,
-                        SearchCache.pincode == use_pin,
+                        SearchCache.pincode == "across-india",
                     )
                 ).all()
                 for cand in candidates:
@@ -125,9 +128,6 @@ async def search_products(
             clean_query,
             retailer_filter=retailer,
             platforms=platforms,
-            lat=lat,
-            lon=lon,
-            pincode=pincode,
             skip_qc_connectors=skip_qc,
         )
         for listing in live_listings:
@@ -140,7 +140,7 @@ async def search_products(
             credits_spent = len(actual_qc)
             if len(failed_qc) < len(actual_qc):
                 now = datetime.now(timezone.utc)
-                exact_key = _make_cache_key(norm_q_cache, actual_qc, use_pin)
+                exact_key = _make_cache_key(norm_q_cache, actual_qc)
                 existing_cache = db.scalar(select(SearchCache).where(SearchCache.cache_key == exact_key))
                 expires = now + timedelta(hours=max(1, settings.qc_cache_ttl_hours))
                 if existing_cache is None:
@@ -149,7 +149,7 @@ async def search_products(
                             cache_key=exact_key,
                             query=norm_q_cache,
                             platforms_csv=",".join(sorted(actual_qc)),
-                            pincode=use_pin,
+                            pincode="across-india",
                             credits_cost=credits_spent,
                             listings_found=len(live_listings),
                             created_at=now,
@@ -157,6 +157,7 @@ async def search_products(
                         )
                     )
                 else:
+                    existing_cache.pincode = "across-india"
                     existing_cache.credits_cost = credits_spent
                     existing_cache.listings_found = len(live_listings)
                     existing_cache.created_at = now
@@ -166,8 +167,6 @@ async def search_products(
     retailer_statuses = sync_and_list_statuses(db)
 
     stmt = select(Product)
-    if category:
-        stmt = stmt.where(func.lower(Product.category) == category.strip().lower())
     all_products = db.scalars(stmt.order_by(Product.created_at.desc())).all()
 
     scored: list[tuple[float, Product]] = []
@@ -209,6 +208,22 @@ async def search_products(
 
     summaries: list[ProductSummaryOut] = []
     for _, product in scored:
+        if category:
+            effective_category = infer_category(
+                " ".join(
+                    part
+                    for part in [product.canonical_name, product.brand or "", product.variant or ""]
+                    if part
+                ),
+                product.category,
+            )
+            clean_category = category.strip().lower()
+            effective_category_text = (effective_category or "").lower()
+            if not (
+                clean_category in effective_category_text
+                or effective_category_text in clean_category
+            ):
+                continue
         if retailer:
             has_retailer = db.scalar(
                 select(RetailerListing.id).where(

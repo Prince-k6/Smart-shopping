@@ -21,6 +21,9 @@ QC_PLATFORM_MAP: dict[str, str] = {
 
 QC_REVERSE_PLATFORM_MAP: dict[str, str] = {v.lower(): k for k, v in QC_PLATFORM_MAP.items()}
 
+ACROSS_INDIA_LAT = 20.5937
+ACROSS_INDIA_LON = 78.9629
+
 FALLBACK_STORE_URLS: dict[str, str] = {
     "amazon": "https://www.amazon.in",
     "flipkart": "https://www.flipkart.com",
@@ -38,8 +41,6 @@ def has_quickcommerce_key() -> bool:
 def _headers(pincode: Optional[str] = None) -> dict[str, str]:
     settings = get_settings()
     headers = {"X-API-Key": settings.quickcommerce_api_key.strip()}
-    if pincode:
-        headers["x-geolocation-pincode"] = str(pincode).strip()
     return headers
 
 
@@ -135,20 +136,17 @@ class QuickCommerceClient:
     ) -> list[NormalizedListing]:
         settings = get_settings()
         platform = QC_PLATFORM_MAP[retailer_key]
-        use_lat = lat if lat is not None else settings.default_lat
-        use_lon = lon if lon is not None else settings.default_lon
-        use_pin = pincode if pincode is not None else settings.default_pincode
-        loc_label = f"{use_pin} ({use_lat:.4f},{use_lon:.4f})"
+        loc_label = "Across India"
 
         async with httpx.AsyncClient(timeout=settings.custom_feed_timeout_seconds) as client:
             resp = await client.get(
                 f"{settings.quickcommerce_base_url}/v1/search",
-                headers=_headers(use_pin),
+                headers=_headers(),
                 params={
                     "q": query,
                     "platform": platform,
-                    "lat": use_lat,
-                    "lon": use_lon,
+                    "lat": ACROSS_INDIA_LAT,
+                    "lon": ACROSS_INDIA_LON,
                 },
             )
             resp.raise_for_status()
@@ -170,20 +168,17 @@ class QuickCommerceClient:
         if not platforms:
             return [], []
 
-        use_lat = lat if lat is not None else settings.default_lat
-        use_lon = lon if lon is not None else settings.default_lon
-        use_pin = pincode if pincode is not None else settings.default_pincode
-        loc_label = f"{use_pin} ({use_lat:.4f},{use_lon:.4f})"
+        loc_label = "Across India"
 
         async with httpx.AsyncClient(timeout=settings.custom_feed_timeout_seconds) as client:
             resp = await client.get(
                 f"{settings.quickcommerce_base_url}/v1/groupsearch",
-                headers=_headers(use_pin),
+                headers=_headers(),
                 params={
                     "q": query,
                     "platforms": ",".join(platforms),
-                    "lat": use_lat,
-                    "lon": use_lon,
+                    "lat": ACROSS_INDIA_LAT,
+                    "lon": ACROSS_INDIA_LON,
                 },
             )
             resp.raise_for_status()
@@ -219,20 +214,17 @@ class QuickCommerceClient:
     ) -> Optional[NormalizedListing]:
         settings = get_settings()
         platform = QC_PLATFORM_MAP[retailer_key]
-        use_lat = lat if lat is not None else settings.default_lat
-        use_lon = lon if lon is not None else settings.default_lon
-        use_pin = pincode if pincode is not None else settings.default_pincode
-        loc_label = f"{use_pin} ({use_lat:.4f},{use_lon:.4f})"
+        loc_label = "Across India"
 
         async with httpx.AsyncClient(timeout=settings.custom_feed_timeout_seconds) as client:
             resp = await client.get(
                 f"{settings.quickcommerce_base_url}/v1/item",
-                headers=_headers(use_pin),
+                headers=_headers(),
                 params={
                     "item_id": item_id,
                     "platform": platform,
-                    "lat": use_lat,
-                    "lon": use_lon,
+                    "lat": ACROSS_INDIA_LAT,
+                    "lon": ACROSS_INDIA_LON,
                 },
             )
             resp.raise_for_status()

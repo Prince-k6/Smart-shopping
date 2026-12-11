@@ -128,6 +128,39 @@ def infer_category(title: str, explicit_category: Optional[str] = None) -> Optio
         return explicit_category.strip()
     norm = normalize_text(title, remove_noise=False)
     ptype = infer_product_type(norm)
+    if re.search(
+        r"\b(?:earbuds|earphones|headphones|headset|tws|speaker|soundbar|wireless audio)\b",
+        norm,
+    ):
+        return "Audio & Earbuds"
+    if re.search(r"\b(?:macbook|laptop|notebook|thinkpad|ideapad|vivobook|chromebook)\b", norm):
+        return "Laptops"
+    if re.search(
+        r"\b(?:tv|television|monitor|refrigerator|washing machine|air conditioner|"
+        r"microwave|fan|chimney|vacuum cleaner)\b",
+        norm,
+    ):
+        return "Electronics & Appliances"
+    if re.search(
+        r"\b(?:cleanser|face wash|shampoo|skin care|skincare|serum|moisturizer|"
+        r"lotion|cream|sunscreen|deodorant|soap|toothpaste|cosmetic|makeup)\b",
+        norm,
+    ):
+        return "Personal Care"
+    if re.search(
+        r"\b(?:milk|butter|paneer|curd|ghee|atta|rice|tea|coffee|noodles|"
+        r"biscuit|chocolate|juice|beverage|snack)\b",
+        norm,
+    ):
+        return "Groceries & Essentials"
+    if re.search(
+        r"\b(?:shirt|tshirt|t-shirt|jeans|shoe|sandal|dress|watch|bag|"
+        r"wallet|sunglasses|jacket)\b",
+        norm,
+    ):
+        return "Fashion & Accessories"
+    if re.search(r"\b(?:notebook|diary|pen|pencil|paper|marker|stationery|textbook|book)\b", norm):
+        return "Stationery & Books"
     if ptype in {"accessory_glass", "accessory_case", "accessory_power"}:
         return "Mobile Accessories"
     if ptype == "accessory_audio":

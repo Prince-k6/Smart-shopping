@@ -44,6 +44,14 @@ def sync_and_list_statuses(db: Session) -> list[IntegrationStatusInfo]:
                 row.status = info.status.value
             if info.status != IntegrationState.ACTIVE:
                 row.error_message = info.reason
+            elif (
+                row.status == IntegrationState.ERROR.value
+                and row.error_message
+                and "422 Unprocessable Entity" in row.error_message
+                and "groupsearch" in row.error_message
+            ):
+                row.status = IntegrationState.ACTIVE.value
+                row.error_message = None
             row.updated_at = now
             info.last_successful_sync = row.last_successful_sync
             if row.status == IntegrationState.ERROR.value and info.status == IntegrationState.ACTIVE:
