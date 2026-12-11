@@ -1,25 +1,50 @@
-# Data Sources & Platform Compliance Report
+# Data Sources and Platform Compliance
 
-PriceLens India supports **QuickCommerceAPI** (`https://api.quickcommerceapi.com`) as a unified gateway for live product search, pricing, availability, and URL resolution across all six target Indian platforms, while also retaining optional direct official connector support for Amazon Creators API and Flipkart Affiliate API.
+## Live source
 
-## Platform Matrix
+PriceLens uses QuickCommerceAPI as the unified live gateway for search and product lookup. When configured, the backend can access supported Amazon, Flipkart, Blinkit, Zepto, Swiggy Instamart, and Croma flows.
 
-| Platform | Connector Key | QuickCommerceAPI Platform | Keyword Search | Item / URL Lookup | Status When `QUICKCOMMERCE_API_KEY` Unset |
-| --- | --- | --- | --- | --- | --- |
-| **Amazon India** | `amazon` | `Amazon` | Yes (`/v1/search`, `/v1/groupsearch`) | Yes (`/v1/item`) | `PENDING_APPROVAL` (or active via Amazon Creators API OAuth 2.0) |
-| **Flipkart** | `flipkart` | `Flipkart` | Yes (`/v1/search`, `/v1/groupsearch`) | Yes (`/v1/item`) | `PENDING_APPROVAL` (or active via Flipkart Affiliate API) |
-| **Blinkit** | `blinkit` | `BlinkIt` | Yes (`/v1/search`, `/v1/groupsearch`) | Yes (`/v1/item`) | `PENDING_APPROVAL` |
-| **Zepto** | `zepto` | `Zepto` | Yes (`/v1/search`, `/v1/groupsearch`) | Yes (`/v1/item`) | `PENDING_APPROVAL` |
-| **Swiggy Instamart** | `instamart` | `Swiggy` | Yes (`/v1/search`, `/v1/groupsearch`) | Yes (`/v1/item`) | `PENDING_APPROVAL` |
-| **Croma** | `croma` | `Croma` | No (Item-only on QuickCommerceAPI) | Yes (`/v1/item`, `/v1/item/resolve`) | `PENDING_APPROVAL` |
+The application does not scrape storefront websites or fabricate prices.
 
-## Credits & Zero-Cost Usage Notes
+## Platform status
 
-- Signing up at [quickcommerceapi.com](https://quickcommerceapi.com/auth/signup) provides **100 free credits** with no credit card required.
-- `GET /v1/credits` and `GET /v1/item/resolve` are free (`0` credits).
-- `GET /v1/search` and `GET /v1/item` cost `1` credit; `GET /v1/groupsearch` costs `1` credit per queried platform.
-- On the frontend, incremental typing searches already-stored SQLite records at `0` credit cost; live API calls fire only when you click **Live Search**, press Enter, or use **Track Product by Store URL**.
+| Platform | Live search | URL/item lookup | Main fallback |
+| --- | --- | --- | --- |
+| Amazon | Supported through the unified gateway | Supported | Stored catalog and observations |
+| Flipkart | Supported through the unified gateway | Supported | Stored catalog and observations |
+| Blinkit | Supported through the unified gateway | Supported | Stored catalog and observations |
+| Zepto | Supported through the unified gateway | Supported | Stored catalog and observations |
+| Swiggy Instamart | Supported through the unified gateway | Supported | Stored catalog and observations |
+| Croma | Catalog-only keyword search is not supported | Supported through item lookup | Stored catalog and observations |
 
-## User-Provided Observations (`user_submitted`, `user_csv_import`, `user_json_import`)
+Integration statuses are:
 
-Authenticated users can also submit observed prices manually or upload historical CSV/JSON files via the Dashboard or `scripts/import_observations.py`.
+- `ACTIVE`: live connector is configured and available
+- `PENDING_APPROVAL`: credentials or setup are incomplete
+- `UNAVAILABLE`: the source does not expose the requested capability
+- `ERROR`: the configured source returned an error
+
+## Credit usage
+
+Live requests may consume provider credits. Search caching reduces repeated live calls:
+
+- Stored catalog searches use zero live credits.
+- Cached live searches do not repeat provider requests until cache expiry.
+- The default cache lifetime is 12 hours.
+- Force refresh intentionally bypasses the cache.
+
+Users should not assume a live search is free. The UI and API should always expose the real credit/provider status.
+
+## Across India
+
+The UI no longer asks for city or pincode. Provider endpoints that require latitude and longitude receive neutral India coordinates internally. Pincode headers and city dropdown parameters are not part of the normal search request.
+
+## User observations
+
+Authenticated users can submit a real observed price, CSV file, or JSON batch. Observation sources are tagged as:
+
+- `user_submitted`
+- `user_csv_import`
+- `user_json_import`
+
+Each observation is timestamped and deduplicated. Missing or unavailable live data is never replaced with random or hardcoded values.

@@ -1,38 +1,136 @@
 # Setup Guide
 
-## Prerequisites
+## Requirements
 
-- Python 3.11+ (verified with Python 3.13.2)
-- Node.js 20+ and npm (verified with Node v24.14.0, npm 11.9.0)
-- No credit card, cloud account, Docker, or external database server required.
+- macOS, Linux, or Windows with Python 3.11+
+- Node.js 20+
+- npm
+- No external database server is required
 
-## Environment Variables (`.env`)
+The repository includes SQLite storage at `backend/smart_shopping.db`.
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `SECRET_KEY` | Recommended | dev secret | JWT signing secret for auth tokens |
-| `DATABASE_URL` | No | `sqlite:///./backend/smart_shopping.db` | SQLite database path |
-| `CORS_ORIGINS` | No | `http://localhost:5173,http://127.0.0.1:5173` | Allowed frontend origins |
-| `MATCH_ACCEPT_THRESHOLD` | No | `0.78` | Minimum hybrid score to merge into canonical product |
-| `MATCH_AMBIGUOUS_THRESHOLD` | No | `0.60` | Ambiguous band below which listings remain unmatched |
-| `QUICKCOMMERCE_API_KEY` | Recommended | `""` | API key from quickcommerceapi.com (`sk_live_...`; 100 free credits, no card required) |
-| `DEFAULT_LAT` | No | `12.9116` | Default delivery latitude for quick-commerce pricing |
-| `DEFAULT_LON` | No | `77.6389` | Default delivery longitude for quick-commerce pricing |
-| `DEFAULT_PINCODE` | No | `560102` | Default 6-digit pincode header (`x-geolocation-pincode`) |
-| `AMAZON_CLIENT_ID` | Optional | `""` | Direct Amazon Creators API OAuth 2.0 Client ID |
-| `AMAZON_CLIENT_SECRET` | Optional | `""` | Amazon Creators API OAuth 2.0 Client Secret |
-| `AMAZON_PARTNER_TAG` | Optional | `""` | Amazon India Associates Partner Tag |
-| `AMAZON_MARKETPLACE` | No | `IN` | Amazon marketplace code |
-| `FLIPKART_AFFILIATE_ID` | Optional | `""` | Flipkart Affiliate Tracking ID (`Fk-Affiliate-Id`) |
-| `FLIPKART_AFFILIATE_TOKEN` | Optional | `""` | Flipkart Affiliate API Token (`Fk-Affiliate-Token`) |
+## 1. Create the environment file
 
-## Importing User-Observed CSV History via CLI
-
-You can import your own UTF-8 CSV of observed prices directly into SQLite:
+From the repository root:
 
 ```bash
-backend/.venv/bin/python scripts/import_observations.py path/to/your_observations.csv
+cp .env.example .env
 ```
 
-Required CSV columns: `retailer,product_title,price,product_url`.
-Optional columns: `brand,model,variant,category,mrp,delivery_charge,availability,location,external_product_id,collected_at,collection_event_id`.
+The minimum local setup only needs the existing defaults.
+
+To enable live searches, set:
+
+```dotenv
+QUICKCOMMERCE_API_KEY=your_api_key
+```
+
+For production, also replace `SECRET_KEY` with a long random value and restrict `CORS_ORIGINS`.
+
+## 2. Install backend dependencies
+
+```bash
+python3 -m venv backend/.venv
+backend/.venv/bin/pip install -r backend/requirements.txt
+```
+
+On Windows PowerShell, activate/use the equivalent virtualenv executable under `backend\.venv\Scripts\`.
+
+## 3. Install frontend dependencies
+
+```bash
+cd frontend
+npm install
+cd ..
+```
+
+## 4. Start the backend
+
+From the repository root:
+
+```bash
+backend/.venv/bin/python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Verify:
+
+```bash
+curl http://127.0.0.1:8000/api/health
+```
+
+Expected response:
+
+```json
+{"status":"ok"}
+```
+
+Interactive API documentation:
+
+- http://127.0.0.1:8000/docs
+- http://127.0.0.1:8000/redoc
+
+## 5. Start the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm run dev -- --host 127.0.0.1
+```
+
+Open http://127.0.0.1:5173.
+
+## Environment settings
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SECRET_KEY` | Development value | JWT signing key |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` | Login session length |
+| `DATABASE_URL` | `sqlite:///./backend/smart_shopping.db` | SQLite database |
+| `CORS_ORIGINS` | Localhost ports 5173/5174 | Browser origins allowed to call the API |
+| `QUICKCOMMERCE_API_KEY` | Empty | Enables live retailer search |
+| `QUICKCOMMERCE_BASE_URL` | QuickCommerceAPI URL | Provider endpoint |
+| `CUSTOM_FEED_TIMEOUT_SECONDS` | `25` | Connector timeout |
+| `MATCH_ACCEPT_THRESHOLD` | `0.78` | Minimum product-match confidence |
+| `MATCH_AMBIGUOUS_THRESHOLD` | `0.60` | Uncertain-match threshold |
+
+## Across India behavior
+
+The search UI does not display or send a city or pincode. Provider calls that require coordinates use neutral India coordinates internally. Pincode data is not a required frontend parameter.
+
+## CSV observation import
+
+Required columns:
+
+```text
+retailer,product_title,price,product_url
+```
+
+Useful optional columns:
+
+```text
+brand,model,variant,category,mrp,delivery_charge,availability,location,
+external_product_id,collected_at,collection_event_id,image_url
+```
+
+Run:
+
+```bash
+backend/.venv/bin/python scripts/import_observations.py path/to/observations.csv
+```
+
+## Test and build commands
+
+Frontend:
+
+```bash
+cd frontend
+npm test
+npm run build
+```
+
+Backend:
+
+```bash
+backend/.venv/bin/python -m pytest -v backend/tests
+```
