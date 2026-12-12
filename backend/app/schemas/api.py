@@ -258,6 +258,7 @@ class UrlLookupResponse(BaseModel):
     mrp: Optional[float]
     availability: str
     product_url: str
+    image_url: Optional[str] = None
     source: str
     cache_hit: bool = False
     credits_spent: int = 0

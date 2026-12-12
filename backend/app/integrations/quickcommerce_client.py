@@ -53,6 +53,50 @@ def _parse_datetime(val: Any) -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _extract_image_url(raw_data: dict[str, Any]) -> Optional[str]:
+    for key in ("image_url", "imageUrl", "thumbnail", "image"):
+        value = raw_data.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        if isinstance(value, dict):
+            for nested_key in ("url", "src", "large", "medium", "small"):
+                nested = value.get(nested_key)
+                if isinstance(nested, str) and nested.strip():
+                    return nested.strip()
+                if isinstance(nested, dict):
+                    nested_url = nested.get("url")
+                    if isinstance(nested_url, str) and nested_url.strip():
+                        return nested_url.strip()
+
+    images = raw_data.get("images")
+    if isinstance(images, list):
+        for image in images:
+            if isinstance(image, str) and image.strip():
+                return image.strip()
+            if isinstance(image, dict):
+                for key in ("url", "src", "image_url", "imageUrl"):
+                    value = image.get(key)
+                    if isinstance(value, str) and value.strip():
+                        return value.strip()
+    elif isinstance(images, dict):
+        for key in ("primary", "large", "medium", "small", "thumbnail", "url"):
+            value = images.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+            if isinstance(value, dict):
+                url = value.get("url")
+                if isinstance(url, str) and url.strip():
+                    return url.strip()
+        for value in images.values():
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+
+    media = raw_data.get("media")
+    if isinstance(media, dict):
+        return _extract_image_url(media)
+    return None
+
+
 def normalize_qc_product(
     retailer_key: str,
     raw_data: dict[str, Any],
@@ -88,8 +132,7 @@ def normalize_qc_product(
     else:
         availability = "unknown"
 
-    images = raw_data.get("images") or []
-    image_url = images[0] if isinstance(images, list) and images else raw_data.get("image")
+    image_url = _extract_image_url(raw_data)
 
     product_url = str(raw_data.get("deeplink") or raw_data.get("url") or "").strip()
     if not product_url:

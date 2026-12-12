@@ -7,7 +7,7 @@ import pytest
 from backend.app.core.config import get_settings
 from backend.app.integrations.base import ConnectorUnavailableError, IntegrationState
 from backend.app.integrations.flipkart.connector import FlipkartConnector
-from backend.app.integrations.quickcommerce_client import QuickCommerceClient
+from backend.app.integrations.quickcommerce_client import QuickCommerceClient, normalize_qc_product
 from backend.app.integrations.registry import registry
 
 
@@ -121,6 +121,28 @@ def test_quickcommerce_groupsearch_and_item_normalization(monkeypatch):
     assert listings[1].price == 59.0
 
     get_settings.cache_clear()
+
+
+@pytest.mark.parametrize(
+    "payload, expected",
+    [
+        ({"image_url": "https://cdn.example.com/direct.jpg"}, "https://cdn.example.com/direct.jpg"),
+        ({"images": [{"url": "https://cdn.example.com/list.jpg"}]}, "https://cdn.example.com/list.jpg"),
+        ({"images": {"primary": {"url": "https://cdn.example.com/primary.jpg"}}}, "https://cdn.example.com/primary.jpg"),
+        ({"media": {"image": "https://cdn.example.com/media.jpg"}}, "https://cdn.example.com/media.jpg"),
+    ],
+)
+def test_quickcommerce_normalizes_supported_image_payload_shapes(payload, expected):
+    listing = normalize_qc_product(
+        "croma",
+        {
+            "id": "TEST-IMAGE",
+            "name": "Test Product",
+            "offer_price": 999,
+            **payload,
+        },
+    )
+    assert listing.image_url == expected
 
 
 def test_flipkart_connector_normalizes_official_payload_and_handles_http_error(monkeypatch):

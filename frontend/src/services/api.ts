@@ -323,6 +323,7 @@ export interface UrlLookupResponse {
   mrp: number | null
   availability: string
   product_url: string
+  image_url?: string | null
   source: string
   cache_hit?: boolean
   credits_spent?: number

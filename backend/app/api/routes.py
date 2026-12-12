@@ -217,7 +217,7 @@ async def lookup_product_by_url(
                 if obs_dt.tzinfo is None:
                     obs_dt = obs_dt.replace(tzinfo=timezone.utc)
                 ttl_cutoff = datetime.now(timezone.utc) - timedelta(hours=get_settings().qc_cache_ttl_hours)
-                if obs_dt >= ttl_cutoff:
+                if obs_dt >= ttl_cutoff and existing_listing.image_url:
                     return UrlLookupResponse(
                         retailer=existing_listing.retailer,
                         product_id=existing_listing.product_id,
@@ -228,6 +228,7 @@ async def lookup_product_by_url(
                         mrp=latest_obs.mrp,
                         availability=latest_obs.availability,
                         product_url=existing_listing.product_url,
+                        image_url=existing_listing.image_url,
                         source=latest_obs.source,
                         cache_hit=True,
                         credits_spent=0,
@@ -261,6 +262,7 @@ async def lookup_product_by_url(
         mrp=listing.mrp,
         availability=listing.availability,
         product_url=listing.product_url,
+        image_url=listing.image_url,
         source=listing.source,
         cache_hit=False,
         credits_spent=1,
