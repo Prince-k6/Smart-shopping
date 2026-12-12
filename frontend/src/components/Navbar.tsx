@@ -22,10 +22,24 @@ export function Navbar() {
   const [navQuery, setNavQuery] = useState('')
   const [panel, setPanel] = useState<'search' | 'menu' | null>(null)
   const [availableCredits, setAvailableCredits] = useState<number | null>(null)
+  const header = useRef<HTMLElement>(null)
   const searchToggle = useRef<HTMLButtonElement>(null)
   const menuToggle = useRef<HTMLButtonElement>(null)
 
   useEffect(() => setPanel(null), [location.key])
+
+  useEffect(() => {
+    if (!panel) return
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setPanel(null)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
+  }, [panel])
 
   useEffect(() => {
     let active = true
@@ -40,7 +54,7 @@ export function Navbar() {
   }, [])
 
   return (
-    <header className="masthead" onKeyDown={(event) => {
+    <header ref={header} className="masthead" onKeyDown={(event) => {
       if (event.key === 'Escape' && panel) {
         (panel === 'menu' ? menuToggle : searchToggle).current?.focus()
         setPanel(null)
@@ -67,16 +81,24 @@ export function Navbar() {
           {user ? <>
             <Link className="account-name" to="/dashboard">{user.name}</Link>
             <button className="account-action" onClick={() => { logout(); navigate('/home') }}>Logout</button>
-          </> : <Link className="account-action" to="/auth">Sign In <ArrowUpRight size={15} /></Link>}
+          </> : location.pathname !== '/auth' && (
+            <Link className="account-action whitespace-nowrap" to="/auth">
+              Register <ArrowUpRight size={15} />
+            </Link>
+          )}
           <button type="button" className="round-action menu-toggle" aria-controls="main-navigation" aria-expanded={panel === 'menu'}
             aria-label={panel === 'menu' ? 'Close navigation' : 'Open navigation'} ref={menuToggle}
             onClick={() => setPanel(panel === 'menu' ? null : 'menu')}>
             {panel === 'menu' ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
-        {panel === 'search' && <form id="nav-search" className="nav-search" method="get" action="/search" role="search">
+        {panel === 'search' && <form id="nav-search" className="nav-search" role="search" onSubmit={event => {
+          event.preventDefault()
+          const term = navQuery.trim()
+          navigate(term ? `/search?q=${encodeURIComponent(term)}&live=auto` : '/search')
+          setNavQuery('')
+        }}>
           <Search size={18} aria-hidden="true" />
-          <input type="hidden" name="live" value="auto" />
           <input autoFocus name="q" type="search" value={navQuery} onChange={(e) => setNavQuery(e.target.value)}
             aria-label="Search products" placeholder="Search products…" />
           <button type="submit" title="Search the catalog, then Amazon on a miss (up to 1 credit)" aria-label="Submit catalog search"><ArrowRight size={20} /></button>

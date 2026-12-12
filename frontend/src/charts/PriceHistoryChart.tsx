@@ -98,7 +98,7 @@ export function PriceHistoryChart({
 
       {/* Buyhatke Price Graph Summary Strip */}
       <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl bg-yellow-950 px-3 py-2">
+        <div className="rounded-xl bg-ember px-3 py-2">
           <div className="text-[11px] font-semibold text-honey">Lowest Price</div>
           <div className="text-sm font-extrabold text-honey">{formatINR(lowestPrice)}</div>
         </div>
@@ -130,11 +130,11 @@ export function PriceHistoryChart({
         <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#434757" />
-              <XAxis dataKey="dateLabel" tick={{ fontSize: 12, fill: '#acaeba' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#383838" />
+              <XAxis dataKey="dateLabel" tick={{ fontSize: 12, fill: '#aeaeae' }} />
               <YAxis
                 tickFormatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`}
-                tick={{ fontSize: 12, fill: '#acaeba' }}
+                tick={{ fontSize: 12, fill: '#aeaeae' }}
                 width={80}
                 domain={['auto', 'auto']}
               />
@@ -146,8 +146,8 @@ export function PriceHistoryChart({
                 }}
                 contentStyle={{
                   borderRadius: '0.75rem',
-                  borderColor: '#434757',
-                  backgroundColor: '#1a2031',
+                  borderColor: '#383838',
+                  backgroundColor: '#141414',
                   boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
                 }}
               />
@@ -184,7 +184,7 @@ export function PriceHistoryChart({
                   type="monotone"
                   dataKey={ret}
                   name={ret}
-                  stroke={RETAILER_COLORS[ret] || '#f6efdd'}
+                  stroke={RETAILER_COLORS[ret] || '#f5f5f5'}
                   strokeWidth={2.5}
                   dot={{ r: 4 }}
                   activeDot={{ r: 6 }}

@@ -14,7 +14,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import React, { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { PriceHistoryChart } from '../charts/PriceHistoryChart'
 import { DecisionBadge, formatINR, IntegrationBadge } from '../components/StatusBadge'
 import { useAuth } from '../context/AuthContext'
@@ -35,6 +35,7 @@ const QUICK_COMMERCE_RETAILERS = new Set(['blinkit', 'zepto', 'instamart'])
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>()
   const productId = Number(id)
+  const { hash, state } = useLocation()
   const { user } = useAuth()
 
   const [detail, setDetail] = useState<ProductDetail | null>(null)
@@ -50,8 +51,11 @@ export function ProductDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const [targetPrice, setTargetPrice] = useState('')
+  const [targetPrice, setTargetPrice] = useState(() =>
+    typeof state?.targetPrice === 'number' ? String(state.targetPrice) : ''
+  )
   const [watchlistMsg, setWatchlistMsg] = useState<string | null>(null)
+  const [loggingPurchase, setLoggingPurchase] = useState(false)
   const [spendMsg, setSpendMsg] = useState<string | null>(null)
   const [retraining, setRetraining] = useState(false)
 
@@ -97,6 +101,14 @@ export function ProductDetailPage() {
     loadAll()
   }, [loadAll])
 
+  // The heart on a catalog card links directly to the existing alert form.
+  useEffect(() => {
+    if (hash !== '#watch-price' || loading || error) return
+    const panel = document.getElementById('watch-price')
+    panel?.scrollIntoView({ block: 'nearest' })
+    panel?.querySelector<HTMLElement>('input, a')?.focus({ preventScroll: true })
+  }, [hash, loading, error, productId])
+
   const handleHistoryPeriod = async (nextDays: number | undefined) => {
     setDays(nextDays)
     try {
@@ -126,6 +138,7 @@ export function ProductDetailPage() {
 
   const handleLogPurchase = async () => {
     if (!detail || !comparison?.cheapest_offer?.price) return
+    setLoggingPurchase(true)
     setSpendMsg(null)
     try {
       await api.addSpendRecord({
@@ -141,6 +154,8 @@ export function ProductDetailPage() {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
       setSpendMsg(msg || 'Sign in to log purchases to Spend Lens.')
+    } finally {
+      setLoggingPurchase(false)
     }
   }
 
@@ -216,10 +231,10 @@ export function ProductDetailPage() {
                 <span className="text-xs font-bold text-muted">NO IMAGE</span>
               )}
             </div>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 product-title">
               <div className="flex flex-wrap items-center gap-2">
                 {detail.brand && (
-                  <span className="rounded-md bg-yellow-950 px-2 py-0.5 text-xs font-bold text-honey">
+                  <span className="rounded-md bg-ember px-2 py-0.5 text-xs font-bold text-honey">
                     {detail.brand}
                   </span>
                 )}
@@ -239,7 +254,7 @@ export function ProductDetailPage() {
               {detail.variant && <p className="mt-1 text-sm text-copy">Variant: {detail.variant}</p>}
 
               {comparison.cheapest_offer ? (
-                <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-brass bg-yellow-950 p-4">
+                <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-brass bg-ember p-4">
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wider text-honey">
                       Lowest Verified Price
@@ -268,8 +283,9 @@ export function ProductDetailPage() {
                     {user && (
                       <button
                         type="button"
+                        disabled={loggingPurchase}
                         onClick={handleLogPurchase}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-honey bg-panel px-3 py-2 text-xs font-bold text-honey hover:bg-yellow-950"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-honey bg-panel px-3 py-2 text-xs font-bold text-honey hover:bg-ember"
                       >
                         <Wallet className="h-3.5 w-3.5" />
                         Log to Spend Lens
@@ -279,7 +295,7 @@ export function ProductDetailPage() {
                       href={comparison.cheapest_offer.product_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-brass px-4 py-2 text-xs font-bold text-white hover:bg-yellow-800"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-brass px-4 py-2 text-xs font-bold text-white hover:bg-rose-700"
                     >
                       Buy on {comparison.cheapest_offer.retailer_display_name} <ExternalLink className="h-3.5 w-3.5" />
                     </a>
@@ -294,7 +310,7 @@ export function ProductDetailPage() {
         </div>
 
         {/* Watchlist & Target Price Card */}
-        <div className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
+        <div id="watch-price" className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
           <div className="flex items-center gap-2">
             <BellPlus className="h-5 w-5 text-honey" />
             <h2 className="text-base font-bold text-paper">Watch Price & Drop Alerts</h2>
@@ -329,6 +345,7 @@ export function ProductDetailPage() {
                   type="number"
                   min="1"
                   step="0.01"
+                  aria-label="Target Price (INR)"
                   value={targetPrice}
                   onChange={(e) => setTargetPrice(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm focus:border-honey focus:outline-none"
@@ -337,7 +354,7 @@ export function ProductDetailPage() {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-brass py-2.5 text-sm font-bold text-white hover:bg-yellow-800"
+                className="w-full rounded-xl bg-brass py-2.5 text-sm font-bold text-white hover:bg-rose-700"
               >
                 Watch This Price
               </button>
@@ -350,7 +367,7 @@ export function ProductDetailPage() {
             </form>
           ) : (
             <div className="mt-4 rounded-xl bg-canvas p-4 text-xs text-copy">
-              <Link to="/auth" className="font-bold text-honey underline">
+              <Link to="/auth" state={hash === '#watch-price' ? { watchProductId: productId } : null} className="font-bold text-honey underline">
                 Sign in or create a free account
               </Link>{' '}
               to watch prices, receive drop alerts, and track expenses in Spend Lens.
@@ -449,7 +466,7 @@ export function ProductDetailPage() {
               </div>
             ) : (
               <div className="mt-3 space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-yellow-950 p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-ember p-4">
                   <div>
                     <div className="text-xs font-semibold text-honey">
                       Predicted ({forecast.selected_model})
@@ -523,7 +540,7 @@ export function ProductDetailPage() {
                         <span>
                           <span className="line-through">{formatINR(offer.mrp)}</span>
                           {offer.discount_pct ? (
-                            <span className="ml-1.5 rounded bg-yellow-950 px-1.5 py-0.5 text-[11px] font-bold text-honey">
+                            <span className="ml-1.5 rounded bg-ember px-1.5 py-0.5 text-[11px] font-bold text-honey">
                               -{offer.discount_pct}%
                             </span>
                           ) : null}
@@ -551,7 +568,7 @@ export function ProductDetailPage() {
                         href={offer.product_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-yellow-800"
+                        className="inline-flex items-center gap-1 rounded-lg bg-brass px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
                       >
                         Buy Now <ExternalLink className="h-3 w-3" />
                       </a>

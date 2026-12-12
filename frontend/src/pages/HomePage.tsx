@@ -1,15 +1,8 @@
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Coins,
-  Link2,
-  Search,
-  Sparkles,
-  Tag,
-} from 'lucide-react'
+import { ArrowRight, Coins, History, Link2, ScanSearch, Search, TrendingUp } from 'lucide-react'
+import { ProductGrid } from '../components/ProductGrid'
+import { ShopHero } from '../components/ShopHero'
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { formatINR } from '../components/StatusBadge'
 import { api, DealsFeedResponse } from '../services/api'
 
 const QUICK_SEARCH_CHIPS = [
@@ -20,23 +13,6 @@ const QUICK_SEARCH_CHIPS = [
   'Pixel 11',
   'Galaxy S25',
 ]
-
-const shoppingTools = [
-  { to: '/deals', title: 'Hot deals', description: 'Find price drops and verified discounts.', shape: 'wave' },
-  { to: '/search', title: 'Compare stores', description: 'See what the same product costs elsewhere.', shape: 'globe' },
-  { to: '/spend-lens', title: 'Spend Lens', description: 'Explore your spending and savings.', shape: 'stack' },
-  { to: '/dashboard', title: 'Watchlist', description: 'Set a target price and follow the drops.', shape: 'bloom' },
-]
-
-function ToolMotif({ shape }: { shape: string }) {
-  return (
-    <span className={`tool-motif motif-${shape}`} aria-hidden="true">
-      {Array.from({ length: 12 }, (_, index) => (
-        <i key={index} style={{ '--step': index } as React.CSSProperties} />
-      ))}
-    </span>
-  )
-}
 
 export function HomePage() {
   const [heroTab, setHeroTab] = useState<'search' | 'url'>('search')
@@ -54,10 +30,10 @@ export function HomePage() {
 
   useEffect(() => {
     let active = true
-    const dealsPromise = typeof api.getDeals === 'function' ? api.getDeals({ limit: 6 }) : Promise.resolve(null)
+    const dealsPromise = typeof api.getDeals === 'function' ? api.getDeals({ limit: 8 }) : Promise.resolve(null)
     const creditsPromise = typeof api.getCredits === 'function' ? api.getCredits() : Promise.resolve(null)
 
-    Promise.all([api.getCategories(), dealsPromise, creditsPromise])
+    Promise.all([api.getCategories().catch(() => []), dealsPromise.catch(() => null), creditsPromise.catch(() => null)])
       .then(([cats, deals, creds]) => {
         if (!active) return
         setCategories(cats)
@@ -68,7 +44,6 @@ export function HomePage() {
           if (typeof avail === 'number') setCreditsAvailable(avail)
         }
       })
-      .catch(() => {})
       .finally(() => {
         if (active) setLoadingMeta(false)
       })
@@ -105,28 +80,14 @@ export function HomePage() {
 
   return (
     <div className="home-page">
-      <section className="home-hero" aria-labelledby="home-title">
-        <div className="hero-copy">
-          <h1 id="home-title">See the price.<br /><em>Know its worth.</em></h1>
-          <p>Compare prices across Indian stores, follow price history, and decide when to buy.</p>
-          <a className="hero-jump" href="#catalog-search">Explore prices <ArrowRight size={17} /></a>
-        </div>
-        <div className="gallery" aria-label="Explore the catalog">
-          <div className="gallery-orbit" aria-hidden="true"><i /><i /><i /></div>
-          <Link className="photo-card photo-camera" to="/search?q=camera&live=auto" aria-label="Compare cameras">
-            <img src="/images/camera.webp" alt="" width="480" height="480" />
-            <span>Cameras <ArrowUpRight size={16} /></span>
-          </Link>
-          <Link className="photo-card photo-audio" to="/search?q=headphones&live=auto" aria-label="Compare headphones">
-            <img src="/images/headphones.webp" alt="" width="640" height="640" />
-            <span>Headphones <ArrowUpRight size={16} /></span>
-          </Link>
-        </div>
-      </section>
+      <ShopHero live={liveOnSearch} />
 
       <section id="catalog-search" aria-label="Product search" className="search-dock">
         <div className="search-dock-head">
-          <h2>Find a product</h2>
+          <div>
+            <h2>Find a product</h2>
+            <p>Compare prices across Indian stores and see how they change over time.</p>
+          </div>
           <div className="search-modes" role="group" aria-label="Search method">
             <button type="button" aria-pressed={heroTab === 'search'} onClick={() => setHeroTab('search')}><Search size={15} /> Search catalog</button>
             <button type="button" aria-pressed={heroTab === 'url'} onClick={() => setHeroTab('url')}><Link2 size={15} /> Paste store URL</button>
@@ -164,27 +125,13 @@ export function HomePage() {
         )}
       </section>
 
-      <section className="toolkit" aria-labelledby="toolkit-title">
-        <h2 id="toolkit-title">Your shopping toolkit</h2>
-        <div className="tool-grid">
-          {shoppingTools.map(tool => (
-            <Link to={tool.to} className={`tool-card tool-${tool.shape}`} key={tool.to}>
-              <div className="tool-art"><ToolMotif shape={tool.shape} /><ArrowUpRight size={18} /></div>
-              <h3>{tool.title}</h3>
-              <p>{tool.description}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Live Verified Hot Deals Showcase (0 API Credits) */}
       {dealsData && dealsData.deals.length > 0 && (
         <section>
-          <div className="mb-4 flex items-center justify-between">
+          <div className="section-heading">
             <div>
               <h2 className="text-xl font-bold text-paper">Verified deals</h2>
               <p className="text-sm text-muted">
-                Loaded directly from SQLite ({dealsData.multi_store_count} multi-store comparisons • 0 credits spent).
+                {dealsData.multi_store_count} multi-store comparisons · No credits used
               </p>
             </div>
             <Link to="/deals" className="text-sm font-semibold text-honey hover:underline">
@@ -192,72 +139,13 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {dealsData.deals.map((deal) => (
-              <Link
-                key={deal.product_id}
-                to={`/products/${deal.product_id}`}
-                className="group flex flex-col justify-between rounded-2xl border border-line bg-panel p-5 shadow-sm transition hover:border-honey hover:shadow-md"
-              >
-                <div>
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-brass px-2 py-0.5 text-[11px] font-bold text-white">
-                      <Sparkles className="h-3 w-3" />
-                      Deal Score {deal.deal_score}/100
-                    </span>
-                    {deal.cross_store_savings ? (
-                      <span className="rounded-full bg-yellow-950 px-2 py-0.5 text-[11px] font-bold text-honey">
-                        Save {formatINR(deal.cross_store_savings)}
-                      </span>
-                    ) : deal.discount_pct ? (
-                      <span className="rounded-full bg-orange-950 px-2 py-0.5 text-[11px] font-bold text-orange-200">
-                        -{deal.discount_pct.toFixed(0)}% MRP
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="flex gap-3">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas">
-                      {deal.image_url ? (
-                        <img src={deal.image_url} alt={deal.canonical_name} className="h-full w-full object-contain" />
-                      ) : (
-                        <Tag className="h-5 w-5 text-copy" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="line-clamp-2 text-sm font-bold text-paper group-hover:text-honey">
-                        {deal.canonical_name}
-                      </h3>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {deal.retailers.map((r) => (
-                          <span
-                            key={r}
-                            className="rounded bg-inset px-1.5 py-0.5 text-[10px] font-bold uppercase text-copy"
-                          >
-                            {r}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-4 flex items-baseline justify-between border-t border-line pt-3">
-                  <div>
-                    <span className="text-lg font-extrabold text-honey">{formatINR(deal.best_price)}</span>
-                    {deal.mrp && deal.mrp > deal.best_price && (
-                      <span className="ml-2 text-xs text-muted line-through">{formatINR(deal.mrp)}</span>
-                    )}
-                  </div>
-                  <span className="text-xs font-semibold text-muted">on {deal.best_retailer_display}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
+          <ProductGrid items={dealsData.deals} />
         </section>
       )}
 
       {/* Dynamic Categories */}
       <section>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="section-heading">
           <div>
             <h2 className="text-xl font-bold text-paper">Tracked categories</h2>
             <p className="text-sm text-muted">Browse the categories in your local catalog.</p>
@@ -289,7 +177,7 @@ export function HomePage() {
                 className="rounded-2xl border border-line bg-panel p-4 shadow-sm transition hover:border-honey hover:shadow"
               >
                 <div className="text-sm font-bold text-paper">{cat.category}</div>
-                <div className="mt-1 text-xs text-muted">{cat.product_count} canonical product(s)</div>
+                <div className="mt-1 text-xs text-muted">{cat.product_count} products</div>
               </Link>
             ))}
           </div>
@@ -298,20 +186,23 @@ export function HomePage() {
 
       {/* How It Works */}
       <section className="method-section">
-        <h2 className="mb-4 text-xl font-bold text-paper">How PriceLens works</h2>
+        <div className="section-heading">
+          <h2>How PriceLens works</h2>
+          <Link to="/methodology">Our methodology →</Link>
+        </div>
         <div className="method-deck">
           <article>
-            <ToolMotif shape="globe" />
+            <ScanSearch size={32} strokeWidth={1.5} />
             <h3>Product matching</h3>
             <p>PriceLens checks the brand, model, storage, and pack size before comparing listings. A 128 GB phone and its 256 GB version stay separate.</p>
           </article>
           <article>
-            <ToolMotif shape="stack" />
+            <History size={32} strokeWidth={1.5} />
             <h3>Price history</h3>
             <p>Each verified price gets a timestamp and a source. Open a product to follow its price across stores and see what it cost before today.</p>
           </article>
           <article>
-            <ToolMotif shape="wave" />
+            <TrendingUp size={32} strokeWidth={1.5} />
             <h3>Price forecasts</h3>
             <p>PriceLens tests its forecasts against observed prices. Buy or wait advice appears when there is enough history to support it.</p>
           </article>

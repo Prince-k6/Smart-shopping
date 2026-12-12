@@ -10,6 +10,8 @@ export function DashboardPage() {
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([])
   const [alerts, setAlerts] = useState<AlertItem[]>([])
   const [loading, setLoading] = useState(false)
+  const [actionMessage, setActionMessage] = useState('')
+  const [saving, setSaving] = useState(false)
   const [editingTarget, setEditingTarget] = useState<Record<number, string>>({})
 
   // User-submitted observation form state
@@ -36,6 +38,8 @@ export function DashboardPage() {
         map[item.id] = String(item.target_price)
       })
       setEditingTarget(map)
+    } catch {
+      setActionMessage('Could not load watchlist and alerts. Refresh to try again.')
     } finally {
       setLoading(false)
     }
@@ -45,22 +49,33 @@ export function DashboardPage() {
     loadDashboard()
   }, [loadDashboard])
 
-  const handleUpdateTarget = async (id: number) => {
+  const updateDashboard = async (change: () => Promise<unknown>, message: string) => {
+    setSaving(true)
+    setActionMessage('')
+    try {
+      await change()
+      setActionMessage(message)
+      await loadDashboard()
+    } catch {
+      setActionMessage('Could not save this change. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleUpdateTarget = (id: number) => {
     const val = Number(editingTarget[id])
-    if (!val || val <= 0) return
-    await api.updateWatchlist(id, val)
-    await loadDashboard()
+    if (!Number.isFinite(val) || val < 1) {
+      setActionMessage('Enter a target of at least ₹1.')
+      return
+    }
+    return updateDashboard(() => api.updateWatchlist(id, val), 'Target price updated.')
   }
 
-  const handleRemoveWatchlist = async (id: number) => {
-    await api.removeFromWatchlist(id)
-    await loadDashboard()
-  }
-
-  const handleToggleAlertRead = async (alert: AlertItem) => {
+  const handleToggleAlertRead = (alert: AlertItem) => updateDashboard(async () => {
     await api.markAlertRead(alert.id, !alert.is_read)
-    await Promise.all([loadDashboard(), refreshAlertsCount()])
-  }
+    await refreshAlertsCount()
+  }, alert.is_read ? 'Alert marked as unread.' : 'Alert marked as read.')
 
   const handleSubmitObservation = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -93,6 +108,7 @@ export function DashboardPage() {
   const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    e.target.value = ''
     setCsvStatus(null)
     try {
       const res = await api.importObservationsCsv(file)
@@ -108,16 +124,16 @@ export function DashboardPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-line bg-panel p-8 text-center shadow-sm">
-        <h1 className="text-xl font-bold text-paper">Your Shopping Intelligence Dashboard</h1>
+      <div className="account-gate">
+        <h1 className="text-xl font-bold text-paper">Your watchlist</h1>
         <p className="mt-2 text-sm text-copy">
-          Sign in or register to manage your watchlist, target prices, price-drop alerts, and observed price submissions.
+          Sign in or sign up to manage your watchlist, target prices, price-drop alerts, and observed price submissions.
         </p>
         <Link
           to="/auth"
-          className="mt-5 inline-block rounded-xl bg-brass px-5 py-2.5 text-sm font-semibold text-white hover:bg-yellow-800"
+          className="mt-5 inline-block rounded-xl bg-brass px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700"
         >
-          Sign In / Register
+          Sign In / Sign Up
         </Link>
       </div>
     )
@@ -126,9 +142,11 @@ export function DashboardPage() {
   return (
     <div className="space-y-8 pb-16">
       <div>
-        <h1 className="text-2xl font-extrabold text-paper">Dashboard — {user.name}</h1>
-        <p className="text-sm text-muted">Manage tracked products, target-price alerts, and verified price submissions.</p>
+        <h1 className="text-2xl font-extrabold text-paper">Watchlist</h1>
+        <p className="text-sm text-muted">{user.name}, manage your price alerts, targets and price submissions here.</p>
       </div>
+
+      {actionMessage && <p role="status" className="text-copy">{actionMessage}</p>}
 
       {/* Price Alerts */}
       <section className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
@@ -149,7 +167,7 @@ export function DashboardPage() {
               <div
                 key={alert.id}
                 className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${
-                  alert.is_read ? 'border-line bg-canvas' : 'border-brass bg-yellow-950'
+                  alert.is_read ? 'border-line bg-canvas' : 'border-brass bg-ember'
                 }`}
               >
                 <div>
@@ -162,6 +180,7 @@ export function DashboardPage() {
                 </div>
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => handleToggleAlertRead(alert)}
                   className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-copy hover:bg-inset"
                 >
@@ -215,6 +234,7 @@ export function DashboardPage() {
                           type="number"
                           min="1"
                           step="0.01"
+                          aria-label={`Target price for ${item.canonical_name}`}
                           value={editingTarget[item.id] ?? ''}
                           onChange={(e) =>
                             setEditingTarget((prev) => ({ ...prev, [item.id]: e.target.value }))
@@ -223,6 +243,7 @@ export function DashboardPage() {
                         />
                         <button
                           type="button"
+                          disabled={saving}
                           onClick={() => handleUpdateTarget(item.id)}
                           className="rounded-lg bg-inset px-2.5 py-1 text-xs font-semibold text-copy hover:bg-inset"
                         >
@@ -232,7 +253,7 @@ export function DashboardPage() {
                     </td>
                     <td className="py-3">
                       {item.target_met ? (
-                        <span className="rounded-full bg-yellow-950 px-2.5 py-0.5 text-xs font-semibold text-honey">
+                        <span className="rounded-full bg-ember px-2.5 py-0.5 text-xs font-semibold text-honey">
                           Target Met
                         </span>
                       ) : (
@@ -244,7 +265,8 @@ export function DashboardPage() {
                     <td className="py-3 text-right">
                       <button
                         type="button"
-                        onClick={() => handleRemoveWatchlist(item.id)}
+                        disabled={saving}
+                        onClick={() => updateDashboard(() => api.removeFromWatchlist(item.id), 'Product removed from watchlist.')}
                         aria-label={`Remove ${item.canonical_name}`}
                         className="inline-flex items-center gap-1 rounded-lg p-1.5 text-rose-200 hover:bg-rose-950"
                       >
@@ -368,7 +390,7 @@ export function DashboardPage() {
           </div>
           <button
             type="submit"
-            className="w-full rounded-xl bg-brass py-2.5 text-sm font-semibold text-white hover:bg-yellow-800"
+            className="w-full rounded-xl bg-brass py-2.5 text-sm font-semibold text-white hover:bg-rose-700"
           >
             Submit Price Observation
           </button>
