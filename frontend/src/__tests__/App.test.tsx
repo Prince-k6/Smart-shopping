@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { StrictMode } from 'react'
 import App from '../App'
+import { ProductGrid } from '../components/ProductGrid'
+import { AuthProvider } from '../context/AuthContext'
 import { HomePage } from '../pages/HomePage'
 import { SearchResultsPage } from '../pages/SearchResultsPage'
 import { api } from '../services/api'
@@ -67,8 +69,39 @@ describe('PriceLens India Frontend', () => {
     expect(screen.getByPlaceholderText(/Search by product name/i)).toBeInTheDocument()
     expect(await screen.findByText(/No tracked categories in the database yet/i)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Retailer connections' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'APIs' })).toHaveAttribute('href', '/integrations')
+    const nav = within(screen.getByRole('navigation', { name: 'Main navigation' }))
+    expect(nav.getByRole('link', { name: 'APIs' })).toHaveAttribute('href', '/integrations')
+    expect(nav.getByRole('link', { name: 'Hot Deals' })).toHaveAttribute('href', '/deals')
+    expect(nav.getByRole('link', { name: 'Compare' })).toHaveAttribute('href', '/search')
+    expect(nav.getByRole('link', { name: 'Spend Lens' })).toHaveAttribute('href', '/spend-lens')
+    expect(nav.getByRole('link', { name: 'Watchlist' })).toHaveAttribute('href', '/dashboard')
+    expect(screen.queryByRole('navigation', { name: 'Your shopping toolkit' })).not.toBeInTheDocument()
     expect(api.getIntegrations).not.toHaveBeenCalled()
+  })
+
+  it('links each product and heart separately and shows the correct price for searches and deals', () => {
+    const common = {
+      brand: null, category: 'Audio', variant: null, image_url: null, offer_count: 2, observation_count: 4,
+    }
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <ProductGrid items={[
+            { ...common, id: 7, canonical_name: 'Studio headphones', model: null, attributes: {}, created_at: '',
+              cheapest_retailer: 'amazon', lowest_current_price: 1499 },
+            { ...common, product_id: 8, canonical_name: 'Studio earbuds', best_price: 599, best_retailer: 'flipkart',
+              best_retailer_display: 'Flipkart', mrp: 999, discount_pct: 40, highest_store_price: 699,
+              cross_store_savings: 100, retailers: ['flipkart', 'amazon'], deal_score: 68, verdict: 'Good price', product_url: '' },
+          ]} />
+        </MemoryRouter>
+      </AuthProvider>
+    )
+    const [search, deal] = screen.getAllByRole('article')
+    expect(within(search).getByText('₹1,499').closest('a')).toHaveAttribute('href', '/products/7')
+    expect(within(deal).getByText('₹599').closest('a')).toHaveAttribute('href', '/products/8')
+    expect(within(deal).getByText('Save ₹100')).toBeInTheDocument()
+    expect(within(search).getByRole('link', { name: /Add to watchlist/ })).toHaveAttribute('href', '/products/7#watch-price')
+    expect(within(deal).getByRole('link', { name: /Add to watchlist/ })).toHaveAttribute('href', '/products/8#watch-price')
   })
 
   it('lets shoppers submit a catalog-only search', async () => {
@@ -77,6 +110,38 @@ describe('PriceLens India Frontend', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Search Amazon/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Search Prices' }))
     expect(await screen.findByText('/search?q=Pixel%2011')).toBeInTheDocument()
+  })
+
+  it('switches collections without making a search', async () => {
+    renderHomeSearch()
+    fireEvent.click(screen.getByRole('button', { name: 'Next collection' }))
+    expect(screen.getByRole('link', { name: 'Compare cameras' })).toHaveAttribute('href', '/search?q=camera&live=auto')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Search Amazon/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Previous collection' }))
+    expect(screen.getByRole('link', { name: 'Compare headphones' })).toHaveAttribute('href', '/search?q=headphones')
+    expect(api.searchProducts).not.toHaveBeenCalled()
+    await screen.findByText(/No tracked categories/)
+  })
+
+  it('selects and clears stores independently and disables live fetch when none are selected', async () => {
+    vi.mocked(api.searchProducts).mockResolvedValueOnce({
+      query: 'audio', results: [], retailer_statuses: [], live_connector_errors: [], message: 'Local results',
+    })
+    render(
+      <MemoryRouter initialEntries={['/search?q=audio']}><SearchResultsPage /></MemoryRouter>
+    )
+    await screen.findAllByText('Local results')
+    const commerce = within(screen.getByRole('group', { name: 'E-Commerce' }))
+    const quick = within(screen.getByRole('group', { name: 'Quick Commerce' }))
+    fireEvent.click(quick.getByText('Select All'))
+    expect(commerce.getByText('Amazon')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(commerce.getByText('Select All'))
+    expect(quick.getByText('Zepto')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(quick.getByText('Clear All'))
+    expect(commerce.getByText('Flipkart')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(commerce.getByText('Clear All'))
+    expect(screen.getByRole('button', { name: 'Live Fetch' })).toBeDisabled()
+    expect(api.searchProducts).toHaveBeenCalledTimes(1)
   })
 
   it('checks the catalog before making one single-store request, and keeps typing local', async () => {

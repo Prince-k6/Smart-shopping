@@ -203,3 +203,54 @@ def test_quickcommerce_search_cache_prevents_duplicate_credit_burn(client, monke
     assert api_call_count == 2
 
     get_settings.cache_clear()
+
+
+def test_single_store_search_and_model_specific_cache(client, monkeypatch):
+    monkeypatch.setenv("QUICKCOMMERCE_API_KEY", "test-search")
+    get_settings.cache_clear()
+    calls = []
+
+    async def mock_get(_client, url, **kwargs):
+        calls.append(kwargs["params"]["platform"])
+        return httpx.Response(
+            200, request=httpx.Request("GET", url),
+            json={"data": {"products": [
+                {"id": "phone16", "name": "iPhone 16 128 GB", "price": 50000},
+                {"id": "phone17", "name": "iPhone 17 128 GB", "price": 60000},
+            ]}},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", mock_get)
+    params = {"q": "iPhone 16", "platforms": "amazon", "live": True}
+    first = client.get("/api/search", params=params).json()
+    assert [item["canonical_name"] for item in first["results"]] == ["iPhone 16 128 GB"]
+    assert first["credits_spent"] == 1
+    repeat = client.get("/api/search", params=params).json()
+    assert repeat["cache_hit"] and repeat["credits_spent"] == 0
+    missing = client.get("/api/search", params={"q": "iPhone 15", "live": False}).json()
+    assert missing["results"] == []
+    assert calls == ["Amazon"]
+
+
+def test_partial_failure_only_retries_failed_store(client, monkeypatch):
+    monkeypatch.setenv("QUICKCOMMERCE_API_KEY", "test-search")
+    get_settings.cache_clear()
+    calls = []
+
+    async def mock_get(_client, url, **kwargs):
+        params = kwargs["params"]
+        calls.append(params.get("platform", "group"))
+        payload = (
+            {"results": {"Amazon": []}, "errors": {"Flipkart": "Unavailable"}}
+            if "platforms" in params else {"products": []}
+        )
+        return httpx.Response(200, request=httpx.Request("GET", url), json=payload)
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", mock_get)
+    params = {"q": "audio", "platforms": "amazon,flipkart", "live": True}
+    first = client.get("/api/search", params=params).json()
+    assert first["live_connector_errors"][0]["retailer"] == "flipkart"
+    assert first["credits_spent"] == 1
+    assert client.get("/api/search", params=params).json()["credits_spent"] == 1
+    assert client.get("/api/search", params=params).json()["cache_hit"]
+    assert calls == ["group", "Flipkart"]

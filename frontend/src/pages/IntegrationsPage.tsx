@@ -12,12 +12,17 @@ export function IntegrationsPage() {
   } | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const load = useCallback(async () => {
+  const [message, setMessage] = useState('')
+  const load = useCallback(async (refresh = false) => {
+    setMessage('')
     setLoading(true)
     try {
       const [data, creds] = await Promise.all([api.getIntegrations(), api.getCredits()])
       setStatuses(data)
       setCreditsInfo(creds)
+      if (refresh) setMessage('Retailer status updated.')
+    } catch {
+      setMessage('Could not refresh retailer status. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -42,7 +47,7 @@ export function IntegrationsPage() {
         </div>
         <button
           type="button"
-          onClick={load}
+          onClick={() => load(true)}
           disabled={loading}
           className="inline-flex items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-copy shadow-sm hover:bg-canvas"
         >
@@ -51,10 +56,10 @@ export function IntegrationsPage() {
         </button>
       </div>
 
-      {/* QuickCommerceAPI Credits Banner */}
+      {message && <p role="status">{message}</p>}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-panel p-5 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-950 text-honey">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ember text-honey">
             <Coins className="h-5 w-5" />
           </div>
           <div>
@@ -73,7 +78,7 @@ export function IntegrationsPage() {
           </div>
         </div>
         {creditsInfo?.configured && availableCredits !== undefined && (
-          <div className="rounded-xl bg-yellow-950 px-4 py-2 text-right">
+          <div className="rounded-xl bg-ember px-4 py-2 text-right">
             <div className="text-[11px] font-semibold uppercase text-honey">Available Credits</div>
             <div className="text-lg font-extrabold text-honey">{availableCredits}</div>
           </div>
