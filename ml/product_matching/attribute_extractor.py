@@ -113,9 +113,9 @@ def infer_product_type(norm: str) -> str:
         return "accessory_case"
     if re.search(r"\b(?:earbuds|earphones|headphones|headset|tws|soundbar|speaker)\b", norm):
         return "accessory_audio"
-    if re.search(r"\b(?:charger|adapter|power bank|charging cable|usb c cable)\b", norm):
+    if re.search(r"\b(?:charger|adapter|power bank|charging cable|usb c cable|usb a cable|usb cable|cable)\b", norm):
         return "accessory_power"
-    if re.search(r"\b(?:iphone|galaxy|nord|pixel|smartphone|mobile phone|5g|gb ram|mah|amoled|snapdragon|dimensity)\b", norm):
+    if re.search(r"\b(?:iphone|ipad|tablet|keypad mobile|galaxy|nord|n\d+x|pixel|smartphone|mobile phone|5g|\d+gb ram|mah|amoled|snapdragon|dimensity)\b", norm):
         return "device"
     if re.search(r"\b(?:\d+g|\d+ml|milk|butter|paneer|curd|ghee|atta|rice|tea|coffee|noodles|biscuit)\b", norm):
         return "grocery"
@@ -124,8 +124,6 @@ def infer_product_type(norm: str) -> str:
 
 def infer_category(title: str, explicit_category: Optional[str] = None) -> Optional[str]:
     """Derive a clean human-readable category when the API omits one."""
-    if explicit_category and explicit_category.strip():
-        return explicit_category.strip()
     norm = normalize_text(title, remove_noise=False)
     ptype = infer_product_type(norm)
     if re.search(
@@ -133,14 +131,24 @@ def infer_category(title: str, explicit_category: Optional[str] = None) -> Optio
         norm,
     ):
         return "Audio & Earbuds"
-    if re.search(r"\b(?:macbook|laptop|notebook|thinkpad|ideapad|vivobook|chromebook)\b", norm):
+    if re.search(r"\b(?:serum|moisturizer|sunscreen|skincare|skin care)\b", norm):
+        return "Skincare"
+    if ptype in {"accessory_glass", "accessory_case", "accessory_power"}:
+        return "Mobile Accessories"
+    if re.search(r"\b(?:macbook|laptop|thinkpad|ideapad|vivobook|chromebook)\b", norm):
         return "Laptops"
     if re.search(
         r"\b(?:tv|television|monitor|refrigerator|washing machine|air conditioner|"
-        r"microwave|fan|chimney|vacuum cleaner)\b",
+        r"microwave|oven|fan|chimney|vacuum cleaner)\b",
         norm,
     ):
         return "Electronics & Appliances"
+    if ptype == "device":
+        return "Smartphones"
+    if re.search(r"\b(?:milk|butter|paneer|curd|ghee|yogurt|yoghurt|tea|coffee|juice|beverage|drink)\b", norm):
+        return "Dairy & Beverages"
+    if re.search(r"\b(?:formula|baby food|infant|toddler|baby)\b", norm):
+        return "Groceries & Essentials"
     if re.search(
         r"\b(?:cleanser|face wash|shampoo|skin care|skincare|serum|moisturizer|"
         r"lotion|cream|sunscreen|deodorant|soap|toothpaste|cosmetic|makeup)\b",
@@ -148,7 +156,7 @@ def infer_category(title: str, explicit_category: Optional[str] = None) -> Optio
     ):
         return "Personal Care"
     if re.search(
-        r"\b(?:milk|butter|paneer|curd|ghee|atta|rice|tea|coffee|noodles|"
+        r"\b(?:atta|rice|tea|coffee|noodles|"
         r"biscuit|chocolate|juice|beverage|snack)\b",
         norm,
     ):
@@ -161,18 +169,29 @@ def infer_category(title: str, explicit_category: Optional[str] = None) -> Optio
         return "Fashion & Accessories"
     if re.search(r"\b(?:notebook|diary|pen|pencil|paper|marker|stationery|textbook|book)\b", norm):
         return "Stationery & Books"
-    if ptype in {"accessory_glass", "accessory_case", "accessory_power"}:
-        return "Mobile Accessories"
     if ptype == "accessory_audio":
         return "Audio & Earbuds"
-    if ptype == "device":
-        if re.search(r"\b(?:macbook|laptop|notebook|thinkpad|ideapad|vivobook)\b", norm):
-            return "Laptops"
-        return "Smartphones"
     if ptype == "grocery":
         return "Groceries & Essentials"
-    if re.search(r"\b(?:tv|television|monitor|refrigerator|washing machine|air conditioner)\b", norm):
-        return "Electronics & Appliances"
+    if explicit_category and explicit_category.strip():
+        explicit = normalize_text(explicit_category, remove_noise=False)
+        if "mobile" in explicit or "mobiles" in explicit or "phone" in explicit or "smartphone" in explicit:
+            return "Smartphones"
+        if explicit in {
+            "smartphones",
+            "laptops",
+            "electronics & appliances",
+            "mobile accessories",
+            "audio & earbuds",
+            "groceries & essentials",
+            "personal care",
+            "skincare",
+            "fashion & accessories",
+            "stationery & books",
+            "dairy & beverages",
+            "other",
+        }:
+            return explicit_category.strip()
     return None
 
 

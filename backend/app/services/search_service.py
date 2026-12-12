@@ -70,6 +70,37 @@ def build_product_summary(db: Session, product: Product) -> ProductSummaryOut:
     )
 
 
+def _category_matches(selected_category: str, product: Product) -> bool:
+    selected = selected_category.strip().lower()
+    if not selected:
+        return True
+
+    title = " ".join(
+        part
+        for part in [product.canonical_name, product.brand or "", product.variant or ""]
+        if part
+    )
+    effective = infer_category(title, product.category)
+    effective_norm = normalize_text(effective, remove_noise=False) if effective else ""
+    selected_norm = normalize_text(selected, remove_noise=False)
+    if not effective:
+        return selected_norm == "other"
+    if effective_norm == selected_norm:
+        return True
+
+    aliases = {
+        "personal care": {"skincare", "beauty", "cosmetics", "personal care"},
+        "skincare": {"skincare", "skin care", "beauty", "personal care"},
+        "dairy & beverages": {"dairy", "beverages", "drinks", "groceries & essentials", "dairy & beverages"},
+        "groceries & essentials": {"grocery", "groceries", "dairy", "beverages", "essentials", "groceries & essentials"},
+    }
+    if selected_norm in aliases:
+        return effective_norm in aliases[selected_norm]
+    if effective_norm in aliases:
+        return selected_norm in aliases[effective_norm]
+    return False
+
+
 async def search_products(
     db: Session,
     query: str,
@@ -208,22 +239,8 @@ async def search_products(
 
     summaries: list[ProductSummaryOut] = []
     for _, product in scored:
-        if category:
-            effective_category = infer_category(
-                " ".join(
-                    part
-                    for part in [product.canonical_name, product.brand or "", product.variant or ""]
-                    if part
-                ),
-                product.category,
-            )
-            clean_category = category.strip().lower()
-            effective_category_text = (effective_category or "").lower()
-            if not (
-                clean_category in effective_category_text
-                or effective_category_text in clean_category
-            ):
-                continue
+        if category and not _category_matches(category, product):
+            continue
         if retailer:
             has_retailer = db.scalar(
                 select(RetailerListing.id).where(

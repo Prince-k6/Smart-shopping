@@ -1,6 +1,6 @@
 """Unit tests for the 4-stage Product Matching Engine and variant mismatch rejection."""
 
-from ml.product_matching.attribute_extractor import extract_attributes
+from ml.product_matching.attribute_extractor import extract_attributes, infer_category
 from ml.product_matching.matcher import MatchCandidate, ProductMatcher
 
 
@@ -86,3 +86,18 @@ def test_attribute_extraction_groceries_pack_size():
         candidates=[MatchCandidate(product_id=4, canonical_name="Amul Taaza Toned Milk 1 L", brand="Amul")],
     )
     assert res.is_match is False
+
+
+def test_category_inference_does_not_return_unknown_as_category():
+    assert infer_category("Nivea Sunscreen SPF 50", "Electronics") == "Skincare"
+    assert infer_category("Samsung Galaxy S24 256GB", "General") == "Smartphones"
+    assert infer_category("Apple iPhone 16 Back Cover", None) == "Mobile Accessories"
+    assert infer_category("N6x 4GB 64GB Burgundy Red 7000mAh", None) == "Smartphones"
+    assert infer_category("Sony Wireless Headphones", None) == "Audio & Earbuds"
+    assert infer_category("Dell Inspiron Laptop", None) == "Laptops"
+    assert infer_category("LG Washing Machine", None) == "Electronics & Appliances"
+    assert infer_category("Amul Taaza Toned Milk", None) == "Dairy & Beverages"
+    assert infer_category("Aashirvaad Atta 5 kg", None) == "Groceries & Essentials"
+    assert infer_category("Cotton T-Shirt", None) == "Fashion & Accessories"
+    assert infer_category("Classmate Notebook", None) == "Stationery & Books"
+    assert infer_category("Funny New Job Congrats Card", None) is None
