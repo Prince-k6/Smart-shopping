@@ -96,7 +96,7 @@ export function PriceHistoryChart({
         </div>
       </div>
 
-      {/* Buyhatke Price Graph Summary Strip */}
+      {/* Price Graph Summary Strip */}
       <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-xl bg-yellow-950 px-3 py-2">
           <div className="text-[11px] font-semibold text-honey">Lowest Price</div>

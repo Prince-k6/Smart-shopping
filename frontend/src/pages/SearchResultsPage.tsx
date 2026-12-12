@@ -45,6 +45,8 @@ export function SearchResultsPage() {
   const categoryFilter = searchParams.get('category') || ''
   const initialLookup = searchParams.get('live')
   const [selectedLivePlatforms, setSelectedLivePlatforms] = useState<string[]>(['amazon'])
+  const selectedPlatformsRef = useRef<string[]>(selectedLivePlatforms)
+  selectedPlatformsRef.current = selectedLivePlatforms
   const [categoryOptions, setCategoryOptions] = useState<string[]>(CATEGORY_PRESETS)
   const latestSearch = useRef(0)
   const pendingSearch = useRef<ReturnType<typeof setTimeout>>()
@@ -104,7 +106,7 @@ export function SearchResultsPage() {
             platforms: stores,
             forceRefresh,
           })
-        let result = await search(mode === 'live' && live, mode === 'live' ? selectedLivePlatforms : undefined)
+        let result = await search(mode === 'live' && live, mode === 'live' ? selectedPlatformsRef.current : undefined)
         if (request !== latestSearch.current) return
         if (mode === 'auto' && live && result.results.length === 0) {
           result = await search(true, ['amazon'])
@@ -127,7 +129,7 @@ export function SearchResultsPage() {
         if (request === latestSearch.current) setLoading(false)
       }
     },
-    [categoryFilter, selectedLivePlatforms]
+    [categoryFilter]
   )
 
   useEffect(() => {
@@ -363,6 +365,15 @@ export function SearchResultsPage() {
                         {product.offer_count} Offers Compared
                       </span>
                     )}
+                    {product.observation_count >= 10 ? (
+                      <span className="rounded-full border border-honey/40 bg-yellow-950 px-2 py-0.5 text-[10px] font-bold text-honey">
+                        ML Forecast Ready
+                      </span>
+                    ) : product.observation_count >= 5 ? (
+                      <span className="rounded-full bg-inset px-2 py-0.5 text-[10px] font-bold text-copy">
+                        AI Verdict Ready
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 

@@ -1,4 +1,4 @@
-import { ArrowRight, Flame, Layers, Sparkles, Tag } from 'lucide-react'
+import { ArrowRight, BrainCircuit, Flame, Layers, Sparkles, Tag } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatINR } from '../components/StatusBadge'
@@ -10,6 +10,7 @@ export function HotDealsPage() {
   const [category, setCategory] = useState('')
   const [retailer, setRetailer] = useState('')
   const [multiStoreOnly, setMultiStoreOnly] = useState(false)
+  const [minObs, setMinObs] = useState(0)
   const [sortBy, setSortBy] = useState<'score' | 'savings' | 'discount'>('score')
   const [loading, setLoading] = useState(true)
 
@@ -21,6 +22,7 @@ export function HotDealsPage() {
           category: category || undefined,
           retailer: retailer || undefined,
           multi_store_only: multiStoreOnly,
+          min_observations: minObs > 0 ? minObs : undefined,
           sort_by: sortBy,
           limit: 36,
         }),
@@ -31,7 +33,7 @@ export function HotDealsPage() {
     } finally {
       setLoading(false)
     }
-  }, [category, retailer, multiStoreOnly, sortBy])
+  }, [category, retailer, multiStoreOnly, minObs, sortBy])
 
   useEffect(() => {
     loadDeals()
@@ -89,6 +91,19 @@ export function HotDealsPage() {
         >
           <Layers className="h-3.5 w-3.5" />
           Multi-Store Compared Only
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMinObs((v) => (v === 5 ? 0 : 5))}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+            minObs >= 5
+              ? 'border-honey bg-brass text-white'
+              : 'border-line bg-canvas text-copy hover:bg-inset'
+          }`}
+        >
+          <BrainCircuit className="h-3.5 w-3.5" />
+          AI Verdict Ready (5+ obs)
         </button>
 
         <select
@@ -213,6 +228,15 @@ export function HotDealsPage() {
                           {r}
                         </span>
                       ))}
+                      {deal.observation_count >= 10 ? (
+                        <span className="rounded border border-honey/40 bg-yellow-950 px-1.5 py-0.5 text-[10px] font-bold text-honey">
+                          ML Ready ({deal.observation_count} obs)
+                        </span>
+                      ) : deal.observation_count >= 5 ? (
+                        <span className="rounded bg-inset px-1.5 py-0.5 text-[10px] font-bold text-copy">
+                          AI Verdict ({deal.observation_count} obs)
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </div>

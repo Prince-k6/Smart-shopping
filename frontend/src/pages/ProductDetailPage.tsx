@@ -8,6 +8,7 @@ import {
   Crown,
   ExternalLink,
   Layers,
+  PlusCircle,
   RefreshCw,
   ShieldAlert,
   Sparkles,
@@ -54,6 +55,10 @@ export function ProductDetailPage() {
   const [watchlistMsg, setWatchlistMsg] = useState<string | null>(null)
   const [spendMsg, setSpendMsg] = useState<string | null>(null)
   const [retraining, setRetraining] = useState(false)
+  const [showQuickObs, setShowQuickObs] = useState(false)
+  const [obsRetailer, setObsRetailer] = useState('amazon')
+  const [obsPrice, setObsPrice] = useState('')
+  const [obsMsg, setObsMsg] = useState<string | null>(null)
 
   const loadAll = useCallback(async () => {
     if (!productId || Number.isNaN(productId)) {
@@ -84,6 +89,12 @@ export function ProductDetailPage() {
       setAlternatives(alts)
       if (!targetPrice && comp.cheapest_offer?.price) {
         setTargetPrice(String(Math.round(comp.cheapest_offer.price * 0.95)))
+      }
+      if (comp.cheapest_offer?.retailer) {
+        setObsRetailer(comp.cheapest_offer.retailer)
+      }
+      if (comp.cheapest_offer?.price && !obsPrice) {
+        setObsPrice(String(comp.cheapest_offer.price))
       }
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
@@ -144,6 +155,37 @@ export function ProductDetailPage() {
     }
   }
 
+  const handleQuickObservation = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!detail) return
+    setObsMsg(null)
+    const priceNum = Number(obsPrice)
+    if (!priceNum || priceNum <= 0) {
+      setObsMsg('Enter a valid positive price.')
+      return
+    }
+    const matchingOffer =
+      allOffers.find((o) => o.retailer === obsRetailer) || comparison?.cheapest_offer || allOffers[0]
+    try {
+      await api.submitObservation({
+        retailer: obsRetailer,
+        product_title: detail.canonical_name,
+        brand: detail.brand || undefined,
+        category: detail.category || undefined,
+        price: priceNum,
+        mrp: matchingOffer?.mrp || undefined,
+        availability: 'in_stock',
+        product_url: matchingOffer?.product_url || `https://www.${obsRetailer}.in`,
+      })
+      setObsMsg('Observation saved! Refreshing analytics...')
+      setShowQuickObs(false)
+      await loadAll()
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+      setObsMsg(msg || 'Sign in to record an observed price.')
+    }
+  }
+
   const handleRetrain = async () => {
     setRetraining(true)
     try {
@@ -198,6 +240,11 @@ export function ProductDetailPage() {
         : (dealScore?.score ?? 0) >= 42
           ? 'bg-amber-500 text-white'
           : 'bg-rose-600 text-white'
+
+  const mlObsCount = forecast?.observations_used ?? 0
+  const mlPct = Math.min(100, Math.round((mlObsCount / 10) * 100))
+  const recObsCount = recommendation?.observations_used ?? 0
+  const recPct = Math.min(100, Math.round((recObsCount / 5) * 100))
 
   return (
     <div className="space-y-6 pb-16">
@@ -359,12 +406,12 @@ export function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Buyhatke Deal Score + Recommendation + ML Forecast */}
+      {/* Smart Deal Score + Recommendation + ML Forecast */}
       <div className="grid gap-6 lg:grid-cols-3">
         {dealScore && (
           <div className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-paper">Buyhatke Deal Score</h2>
+              <h2 className="text-base font-bold text-paper">Smart Deal Score</h2>
               <span className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${scoreColor}`}>
                 {dealScore.score} / 100
               </span>
@@ -402,6 +449,26 @@ export function ProductDetailPage() {
               <DecisionBadge decision={recommendation.decision} />
             </div>
             <p className="mt-3 text-sm leading-relaxed text-copy">{recommendation.explanation}</p>
+            {recommendation.decision === 'INSUFFICIENT DATA' && (
+              <div className="mt-3 space-y-2 rounded-xl border border-line bg-canvas p-3 text-xs">
+                <div className="flex items-center justify-between font-semibold text-copy">
+                  <span>Verdict History Readiness</span>
+                  <span>{recObsCount} / 5 obs</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-inset">
+                  <div className="h-full rounded-full bg-brass" style={{ width: `${recPct}%` }} />
+                </div>
+                {dealScore && (dealScore.discount_vs_mrp_pct || dealScore.cross_store_savings) && (
+                  <p className="pt-1 text-muted">
+                    <strong className="text-copy">Current Snapshot Signal:</strong>{' '}
+                    {dealScore.cross_store_savings
+                      ? `Saves ${formatINR(dealScore.cross_store_savings)} across stores`
+                      : `${dealScore.discount_vs_mrp_pct?.toFixed(1)}% off MRP`}
+                    {` (Deal Score: ${dealScore.score}/100 — ${dealScore.verdict}).`}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-4 grid grid-cols-3 gap-3 rounded-xl bg-canvas p-3 text-xs">
               <div>
                 <div className="text-muted">Observed Points</div>
@@ -440,12 +507,80 @@ export function ProductDetailPage() {
             </div>
 
             {forecast.status === 'INSUFFICIENT_DATA' ? (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-800 bg-amber-950 p-4 text-xs text-amber-200">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <div>
-                  <p className="font-semibold">Forecast Suppressed (Honest Data Gate)</p>
-                  <p className="mt-1">{forecast.message}</p>
+              <div className="mt-4 space-y-3">
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-800 bg-amber-950 p-3.5 text-xs text-amber-200">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div>
+                    <p className="font-semibold">Honest ML Data Gate ({mlObsCount} / 10 observations)</p>
+                    <p className="mt-1">{forecast.message}</p>
+                  </div>
                 </div>
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-[11px] font-semibold text-muted">
+                    <span>ML Training Readiness</span>
+                    <span>{mlPct}% ({mlObsCount}/10)</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-inset">
+                    <div className="h-full rounded-full bg-brass" style={{ width: `${mlPct}%` }} />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {user ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickObs((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-brass px-3 py-1.5 text-xs font-bold text-white hover:bg-yellow-800"
+                    >
+                      <PlusCircle className="h-3.5 w-3.5" />
+                      {showQuickObs ? 'Cancel' : 'Record Observed Price (+1)'}
+                    </button>
+                  ) : (
+                    <Link
+                      to="/auth"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-copy hover:bg-canvas"
+                    >
+                      Sign in to record observations
+                    </Link>
+                  )}
+                  <Link to="/dashboard" className="text-xs font-semibold text-honey underline">
+                    Import CSV History
+                  </Link>
+                </div>
+                {showQuickObs && user && (
+                  <form onSubmit={handleQuickObservation} className="space-y-2 rounded-xl border border-line bg-canvas p-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={obsRetailer}
+                        onChange={(e) => setObsRetailer(e.target.value)}
+                        className="rounded-lg border border-line bg-panel px-2 py-1.5 text-xs text-copy"
+                      >
+                        <option value="amazon">Amazon</option>
+                        <option value="flipkart">Flipkart</option>
+                        <option value="blinkit">Blinkit</option>
+                        <option value="zepto">Zepto</option>
+                        <option value="instamart">Instamart</option>
+                        <option value="croma">Croma</option>
+                      </select>
+                      <input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        required
+                        value={obsPrice}
+                        onChange={(e) => setObsPrice(e.target.value)}
+                        placeholder="Observed ₹"
+                        className="rounded-lg border border-line bg-panel px-2 py-1.5 text-xs text-copy"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full rounded-lg bg-brass py-1.5 text-xs font-bold text-white hover:bg-yellow-800"
+                    >
+                      Save Real Observation
+                    </button>
+                    {obsMsg && <p className="text-[11px] font-semibold text-honey">{obsMsg}</p>}
+                  </form>
+                )}
               </div>
             ) : (
               <div className="mt-3 space-y-3">
@@ -457,16 +592,67 @@ export function ProductDetailPage() {
                     <div className="text-2xl font-extrabold text-honey">{formatINR(forecast.predicted_price)}</div>
                   </div>
                   <div className="text-right text-xs text-honey">
-                    <div>MAE: {formatINR(forecast.mae)}</div>
+                    <div>MAE: {formatINR(forecast.mae)} • RMSE: {formatINR(forecast.rmse)}</div>
                     <div>Baseline: {formatINR(forecast.baseline_mae)}</div>
                   </div>
                 </div>
                 <p className="text-xs text-copy">{forecast.message}</p>
+                {forecast.model_evaluations.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-line text-muted">
+                          <th className="py-1.5">Model</th>
+                          <th className="py-1.5">MAE</th>
+                          <th className="py-1.5">RMSE</th>
+                          <th className="py-1.5">Train / Test</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {forecast.model_evaluations.map((ev) => (
+                          <tr key={ev.model_name} className="border-b border-line">
+                            <td className="py-1.5 font-medium text-paper">{ev.model_name}</td>
+                            <td className="py-1.5 text-copy">{formatINR(ev.mae)}</td>
+                            <td className="py-1.5 text-copy">{formatINR(ev.rmse)}</td>
+                            <td className="py-1.5 text-muted">
+                              {ev.train_samples} / {ev.test_samples}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
           </div>
         )}
       </div>
+
+      {/* Historical Time-Window Stats */}
+      {analytics && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-line bg-panel p-3.5 shadow-sm">
+            <div className="text-xs text-muted">7-Day Average</div>
+            <div className="mt-1 text-base font-bold text-paper">{formatINR(analytics.avg_7d)}</div>
+          </div>
+          <div className="rounded-xl border border-line bg-panel p-3.5 shadow-sm">
+            <div className="text-xs text-muted">30-Day Average</div>
+            <div className="mt-1 text-base font-bold text-paper">{formatINR(analytics.avg_30d)}</div>
+          </div>
+          <div className="rounded-xl border border-line bg-panel p-3.5 shadow-sm">
+            <div className="text-xs text-muted">90-Day Average</div>
+            <div className="mt-1 text-base font-bold text-paper">{formatINR(analytics.avg_90d)}</div>
+          </div>
+          <div className="rounded-xl border border-line bg-panel p-3.5 shadow-sm">
+            <div className="text-xs text-muted">Price Volatility (SD)</div>
+            <div className="mt-1 text-base font-bold text-paper">
+              {formatINR(analytics.volatility_std)}
+              {analytics.volatility_pct ? ` (${analytics.volatility_pct.toFixed(1)}%)` : ''}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Price History Graph */}
       {history && (
@@ -580,7 +766,7 @@ export function ProductDetailPage() {
         )}
       </div>
 
-      {/* Lookalike & Alternative Variants (Buyhatke Lookalike) */}
+      {/* Lookalike & Alternative Variants */}
       {alternatives.length > 0 && (
         <div className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
           <div className="mb-4 flex items-center gap-2">

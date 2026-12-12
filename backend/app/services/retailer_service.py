@@ -27,6 +27,7 @@ def sync_and_list_statuses(db: Session) -> list[IntegrationStatusInfo]:
     }
     statuses: list[IntegrationStatusInfo] = []
     now = datetime.now(timezone.utc)
+    dirty = False
 
     for connector in registry.all():
         info = connector.get_integration_status()
@@ -39,11 +40,18 @@ def sync_and_list_statuses(db: Session) -> list[IntegrationStatusInfo]:
                 updated_at=now,
             )
             db.add(row)
+            dirty = True
         else:
             if info.status != IntegrationState.ACTIVE or row.status != IntegrationState.ERROR.value:
-                row.status = info.status.value
+                if row.status != info.status.value:
+                    row.status = info.status.value
+                    row.updated_at = now
+                    dirty = True
             if info.status != IntegrationState.ACTIVE:
-                row.error_message = info.reason
+                if row.error_message != info.reason:
+                    row.error_message = info.reason
+                    row.updated_at = now
+                    dirty = True
             elif (
                 row.status == IntegrationState.ERROR.value
                 and row.error_message
@@ -52,14 +60,16 @@ def sync_and_list_statuses(db: Session) -> list[IntegrationStatusInfo]:
             ):
                 row.status = IntegrationState.ACTIVE.value
                 row.error_message = None
-            row.updated_at = now
+                row.updated_at = now
+                dirty = True
             info.last_successful_sync = row.last_successful_sync
             if row.status == IntegrationState.ERROR.value and info.status == IntegrationState.ACTIVE:
                 info.status = IntegrationState.ERROR
                 info.error_message = row.error_message
         statuses.append(info)
 
-    db.commit()
+    if dirty:
+        db.commit()
     return statuses
 
 
@@ -122,6 +132,7 @@ async def search_active_connectors(
     lon: Optional[float] = None,
     pincode: Optional[str] = None,
     cached_qc_platforms: Optional[set[str]] = None,
+    skip_qc_connectors: bool = False,
 ) -> tuple[list[NormalizedListing], list[dict[str, str]], list[str]]:
     """
     Query active connectors concurrently without letting one failure break others.
@@ -144,6 +155,8 @@ async def search_active_connectors(
         if status_info.status != IntegrationState.ACTIVE:
             direct_connectors.append(connector)
         elif _is_qc_searchable(connector):
+            if skip_qc_connectors:
+                continue
             if not cached_qc_platforms or connector.retailer_key not in cached_qc_platforms:
                 qc_group_keys.append(connector.retailer_key)
         elif isinstance(connector, QuickCommercePlatformConnector) and not connector.supports_keyword_search:

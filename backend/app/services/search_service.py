@@ -70,6 +70,114 @@ def build_product_summary(db: Session, product: Product) -> ProductSummaryOut:
     )
 
 
+def build_product_summaries_bulk(
+    db: Session,
+    products: list[Product],
+    category_filter: Optional[str] = None,
+    retailer_filter: Optional[str] = None,
+) -> list[ProductSummaryOut]:
+    """Build ProductSummaryOut list in 2 bulk SQL queries to eliminate N+1 commits during search."""
+    if not products:
+        return []
+
+    filtered_products: list[tuple[Product, Optional[str]]] = []
+    clean_category = category_filter.strip().lower() if category_filter else None
+
+    for product in products:
+        effective_category = infer_category(
+            " ".join(
+                part
+                for part in [product.canonical_name, product.brand or "", product.variant or ""]
+                if part
+            ),
+            product.category,
+        )
+        if clean_category:
+            effective_text = (effective_category or "").lower()
+            if not (clean_category in effective_text or effective_text in clean_category):
+                continue
+        filtered_products.append((product, effective_category))
+
+    if not filtered_products:
+        return []
+
+    product_ids = [p.id for p, _ in filtered_products]
+    listings = db.scalars(
+        select(RetailerListing).where(RetailerListing.product_id.in_(product_ids))
+    ).all()
+
+    listings_by_pid: dict[int, list[RetailerListing]] = {}
+    listing_ids: list[int] = []
+    for l in listings:
+        if l.product_id is not None:
+            listings_by_pid.setdefault(l.product_id, []).append(l)
+            listing_ids.append(l.id)
+
+    obs_count_by_lid: dict[int, int] = {}
+    latest_obs_by_lid: dict[int, PriceObservation] = {}
+    if listing_ids:
+        all_obs = db.scalars(
+            select(PriceObservation)
+            .where(PriceObservation.listing_id.in_(listing_ids))
+            .order_by(PriceObservation.collected_at.desc(), PriceObservation.id.desc())
+        ).all()
+        for o in all_obs:
+            obs_count_by_lid[o.listing_id] = obs_count_by_lid.get(o.listing_id, 0) + 1
+            if o.listing_id not in latest_obs_by_lid:
+                latest_obs_by_lid[o.listing_id] = o
+
+    ret_filter_norm = retailer_filter.strip().lower() if retailer_filter else None
+    summaries: list[ProductSummaryOut] = []
+
+    for product, effective_category in filtered_products:
+        prod_listings = listings_by_pid.get(product.id, [])
+        if ret_filter_norm and not any(l.retailer == ret_filter_norm for l in prod_listings):
+            continue
+
+        priced_in_stock: list[tuple[float, float, str, Optional[str]]] = []
+        priced_any: list[tuple[float, float, str, Optional[str]]] = []
+        total_obs = 0
+        first_img: Optional[str] = None
+
+        for l in prod_listings:
+            if first_img is None and l.image_url:
+                first_img = l.image_url
+            total_obs += obs_count_by_lid.get(l.id, 0)
+            latest = latest_obs_by_lid.get(l.id)
+            if latest and latest.price is not None and latest.price > 0:
+                final_p = round(float(latest.price) + float(latest.delivery_charge or 0.0), 2)
+                entry = (final_p, float(latest.price), l.retailer, l.image_url)
+                priced_any.append(entry)
+                if latest.availability != "out_of_stock":
+                    priced_in_stock.append(entry)
+
+        ranked = priced_in_stock if priced_in_stock else priced_any
+        ranked.sort(key=lambda item: item[0])
+        cheapest = ranked[0] if ranked else None
+        if first_img is None and cheapest and cheapest[3]:
+            first_img = cheapest[3]
+
+        summaries.append(
+            ProductSummaryOut(
+                id=product.id,
+                canonical_name=product.canonical_name,
+                brand=product.brand,
+                model=product.model,
+                variant=product.variant,
+                category=effective_category,
+                attributes=product.attributes or {},
+                lowest_current_price=cheapest[1] if cheapest else None,
+                cheapest_retailer=cheapest[2] if cheapest else None,
+                offer_count=len(prod_listings),
+                observation_count=total_obs,
+                image_url=first_img,
+                created_at=product.created_at,
+            )
+        )
+
+    return summaries
+
+
 async def search_products(
     db: Session,
     query: str,
@@ -97,30 +205,29 @@ async def search_products(
     if clean_query and run_live_connectors:
         norm_q_cache = normalize_text(clean_query)
         target_qc = get_target_qc_platforms(retailer_filter=retailer, platforms=platforms)
-        skip_qc = False
+        cached_qc_platforms: set[str] = set()
 
         if target_qc and not force_refresh:
             now = datetime.now(timezone.utc)
-            exact_key = _make_cache_key(norm_q_cache, target_qc)
-            cache_row = db.scalar(select(SearchCache).where(SearchCache.cache_key == exact_key))
-            if cache_row is None:
-                # Check if a superset cached query covers the target platforms across India
-                candidates = db.scalars(
-                    select(SearchCache).where(
-                        SearchCache.query == norm_q_cache,
-                        SearchCache.pincode == "across-india",
+            candidates = db.scalars(
+                select(SearchCache).where(
+                    SearchCache.query == norm_q_cache,
+                    SearchCache.pincode == "across-india",
+                )
+            ).all()
+            latest_cached_at: Optional[datetime] = None
+            for cand in candidates:
+                if _ensure_utc(cand.expires_at) > now:
+                    cached_qc_platforms.update(
+                        p.strip() for p in cand.platforms_csv.split(",") if p.strip()
                     )
-                ).all()
-                for cand in candidates:
-                    if _ensure_utc(cand.expires_at) > now:
-                        cached_plats = set(cand.platforms_csv.split(","))
-                        if set(target_qc).issubset(cached_plats):
-                            cache_row = cand
-                            break
-            if cache_row is not None and _ensure_utc(cache_row.expires_at) > now:
-                skip_qc = True
+                    cand_dt = _ensure_utc(cand.created_at)
+                    if latest_cached_at is None or cand_dt > latest_cached_at:
+                        latest_cached_at = cand_dt
+
+            if set(target_qc).issubset(cached_qc_platforms):
                 cache_hit = True
-                cached_at = _ensure_utc(cache_row.created_at)
+                cached_at = latest_cached_at
                 queried_platforms = target_qc
 
         live_listings, live_errors, actual_qc = await search_active_connectors(
@@ -128,7 +235,7 @@ async def search_products(
             clean_query,
             retailer_filter=retailer,
             platforms=platforms,
-            skip_qc_connectors=skip_qc,
+            cached_qc_platforms=cached_qc_platforms if not force_refresh else None,
         )
         for listing in live_listings:
             persist_listing_and_observation(db, listing)
@@ -140,7 +247,11 @@ async def search_products(
             credits_spent = len(actual_qc)
             if len(failed_qc) < len(actual_qc):
                 now = datetime.now(timezone.utc)
-                exact_key = _make_cache_key(norm_q_cache, actual_qc)
+                succeeded = set(actual_qc) - failed_qc
+                covered_platforms = sorted(
+                    (cached_qc_platforms | succeeded) if not force_refresh else succeeded
+                )
+                exact_key = _make_cache_key(norm_q_cache, covered_platforms)
                 existing_cache = db.scalar(select(SearchCache).where(SearchCache.cache_key == exact_key))
                 expires = now + timedelta(hours=max(1, settings.qc_cache_ttl_hours))
                 if existing_cache is None:
@@ -148,7 +259,7 @@ async def search_products(
                         SearchCache(
                             cache_key=exact_key,
                             query=norm_q_cache,
-                            platforms_csv=",".join(sorted(actual_qc)),
+                            platforms_csv=",".join(covered_platforms),
                             pincode="across-india",
                             credits_cost=credits_spent,
                             listings_found=len(live_listings),
@@ -206,34 +317,13 @@ async def search_products(
                 scored.append((combined + (0.2 if token_hits == len(q_tokens) else 0.0), p))
         scored.sort(key=lambda pair: pair[0], reverse=True)
 
-    summaries: list[ProductSummaryOut] = []
-    for _, product in scored:
-        if category:
-            effective_category = infer_category(
-                " ".join(
-                    part
-                    for part in [product.canonical_name, product.brand or "", product.variant or ""]
-                    if part
-                ),
-                product.category,
-            )
-            clean_category = category.strip().lower()
-            effective_category_text = (effective_category or "").lower()
-            if not (
-                clean_category in effective_category_text
-                or effective_category_text in clean_category
-            ):
-                continue
-        if retailer:
-            has_retailer = db.scalar(
-                select(RetailerListing.id).where(
-                    RetailerListing.product_id == product.id,
-                    RetailerListing.retailer == retailer.strip().lower(),
-                )
-            )
-            if has_retailer is None:
-                continue
-        summaries.append(build_product_summary(db, product))
+    matched_products = [product for _, product in scored]
+    summaries = build_product_summaries_bulk(
+        db,
+        matched_products,
+        category_filter=category,
+        retailer_filter=retailer,
+    )
 
     active_count = sum(1 for s in retailer_statuses if s.status.value == "ACTIVE")
     if not summaries:

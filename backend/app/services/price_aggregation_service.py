@@ -70,7 +70,11 @@ def get_product_offers(db: Session, product: Product) -> list[OfferItem]:
     return offers
 
 
-def compare_product_offers(db: Session, product: Product) -> OffersComparisonOut:
+def compare_product_offers(
+    db: Session,
+    product: Product,
+    cached_statuses: Optional[list] = None,
+) -> OffersComparisonOut:
     """Compare verified offers across retailers and honestly report unavailable platforms."""
     offers = get_product_offers(db, product)
     priced_in_stock = [
@@ -86,7 +90,7 @@ def compare_product_offers(db: Session, product: Product) -> OffersComparisonOut
     if len(ranked) >= 2 and ranked[0].final_price is not None and ranked[-1].final_price is not None:
         price_spread = round(ranked[-1].final_price - ranked[0].final_price, 2)
 
-    all_statuses = sync_and_list_statuses(db)
+    all_statuses = cached_statuses if cached_statuses is not None else sync_and_list_statuses(db)
     available_retailers = sorted({o.retailer for o in offers})
     unavailable_retailers = [
         s

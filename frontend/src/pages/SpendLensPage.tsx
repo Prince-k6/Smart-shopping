@@ -80,7 +80,7 @@ export function SpendLensPage() {
         </div>
         <h1 className="text-2xl font-extrabold text-paper">Spend Lens — Smart Expense Tracker</h1>
         <p className="mt-2 text-sm text-copy">
-          Inspired by Buyhatke Spend Lens: track your orders across Amazon, Flipkart, Blinkit, Zepto, Instamart, and Croma to visualize monthly spending and real MRP savings.
+          Track your orders across Amazon, Flipkart, Blinkit, Zepto, Instamart, and Croma to visualize monthly spending and real MRP savings.
         </p>
         <Link
           to="/auth"
@@ -102,7 +102,7 @@ export function SpendLensPage() {
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-emerald-200">
               <Wallet className="h-3.5 w-3.5" />
-              Buyhatke-Style Spend Lens
+              PriceLens Spend Tracker
             </div>
             <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">Your Online Shopping Spend & Savings</h1>
             <p className="mt-1 text-sm text-copy">
