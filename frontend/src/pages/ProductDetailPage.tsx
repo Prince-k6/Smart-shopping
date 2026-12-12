@@ -376,12 +376,12 @@ export function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Buyhatke Deal Score + Recommendation + ML Forecast */}
+      {/* Deal Score + Recommendation + ML Forecast */}
       <div className="grid gap-6 lg:grid-cols-3">
         {dealScore && (
           <div className="rounded-2xl border border-line bg-panel p-6 shadow-sm">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-paper">Buyhatke Deal Score</h2>
+              <h2 className="text-base font-bold text-paper">Deal Score</h2>
               <span className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${scoreColor}`}>
                 {dealScore.score} / 100
               </span>

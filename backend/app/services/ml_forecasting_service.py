@@ -4,7 +4,10 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.config import MODEL_ARTIFACTS_DIR
 from backend.app.schemas.api import ForecastOut
-from backend.app.services.historical_service import get_product_observations
+from backend.app.services.historical_service import (
+    get_external_history_samples,
+    get_product_observations,
+)
 from ml.forecasting.forecaster import ForecastResult, PriceForecaster
 
 
@@ -24,6 +27,7 @@ def run_product_forecast(
         }
         for obs, listing in rows
     ]
+    obs_dicts.extend(get_external_history_samples(db, product_id))
 
     forecaster = PriceForecaster(models_dir=MODEL_ARTIFACTS_DIR)
     res = forecaster.forecast(

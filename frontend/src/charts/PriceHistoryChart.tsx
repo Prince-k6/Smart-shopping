@@ -63,9 +63,10 @@ export function PriceHistoryChart({
   }, [points])
 
   const periods: Array<{ label: string; value: number | undefined }> = [
-    { label: '7D', value: 7 },
-    { label: '30D', value: 30 },
-    { label: '90D', value: 90 },
+    { label: '1M', value: 30 },
+    { label: '3M', value: 90 },
+    { label: '6M', value: 180 },
+    { label: '1Y', value: 365 },
     { label: 'ALL', value: undefined },
   ]
 
@@ -75,7 +76,7 @@ export function PriceHistoryChart({
         <div>
           <h3 className="text-base font-bold text-paper">Price history graph</h3>
           <p className="text-xs text-muted">
-            Strictly plotted from real timestamped observations stored in SQLite ({points.length} data point(s)).
+            Real timestamped SQLite observations plus verified external price-history points ({points.length} data point(s)).
           </p>
         </div>
         <div className="inline-flex rounded-lg border border-line bg-canvas p-1">

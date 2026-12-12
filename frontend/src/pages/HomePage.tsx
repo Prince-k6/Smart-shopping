@@ -31,7 +31,8 @@ export function HomePage() {
   useEffect(() => {
     let active = true
     const dealsPromise = typeof api.getDeals === 'function' ? api.getDeals({ limit: 8 }) : Promise.resolve(null)
-    const creditsPromise = typeof api.getCredits === 'function' ? api.getCredits() : Promise.resolve(null)
+    const loadCredits = () => typeof api.getCredits === 'function' ? api.getCredits() : Promise.resolve(null)
+    const creditsPromise = loadCredits()
 
     Promise.all([api.getCategories().catch(() => []), dealsPromise.catch(() => null), creditsPromise.catch(() => null)])
       .then(([cats, deals, creds]) => {
@@ -47,8 +48,18 @@ export function HomePage() {
       .finally(() => {
         if (active) setLoadingMeta(false)
       })
+      const refreshCredits = () => {
+        loadCredits().then((creds) => {
+          if (!active || !creds?.configured || !creds.credits) return
+          const cObj = creds.credits as { summary?: { total_available?: number }; total_available?: number }
+          const avail = cObj.summary?.total_available ?? cObj.total_available
+          if (typeof avail === 'number') setCreditsAvailable(avail)
+        }).catch(() => {})
+      }
+      window.addEventListener('pricelens:credits-changed', refreshCredits)
     return () => {
       active = false
+        window.removeEventListener('pricelens:credits-changed', refreshCredits)
     }
   }, [])
 

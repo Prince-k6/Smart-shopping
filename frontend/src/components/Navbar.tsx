@@ -44,13 +44,20 @@ export function Navbar() {
   useEffect(() => {
     let active = true
     if (typeof api.getCredits !== 'function') return
-    api.getCredits().then((res) => {
+    const refreshCredits = () => api.getCredits().then((res) => {
       if (!active || !res.configured || !res.credits) return
       const credits = res.credits as { summary?: { total_available?: number }; total_available?: number }
       const value = credits.summary?.total_available ?? credits.total_available
       if (typeof value === 'number') setAvailableCredits(value)
     }).catch(() => {})
-    return () => { active = false }
+    refreshCredits()
+    const interval = window.setInterval(refreshCredits, 30000)
+    window.addEventListener('pricelens:credits-changed', refreshCredits)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+      window.removeEventListener('pricelens:credits-changed', refreshCredits)
+    }
   }, [])
 
   return (

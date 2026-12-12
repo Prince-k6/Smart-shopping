@@ -30,6 +30,9 @@ export function IntegrationsPage() {
 
   useEffect(() => {
     load()
+    const refresh = () => load(false)
+    window.addEventListener('pricelens:credits-changed', refresh)
+    return () => window.removeEventListener('pricelens:credits-changed', refresh)
   }, [load])
 
   const availableCredits =

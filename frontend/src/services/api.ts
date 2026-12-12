@@ -1,5 +1,11 @@
 import axios from 'axios'
 
+function notifyCreditsChanged() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('pricelens:credits-changed'))
+  }
+}
+
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 15000,
@@ -347,7 +353,10 @@ export const api = {
         url,
         ...(forceRefresh ? { force_refresh: true } : {}),
       })
-      .then((r) => r.data),
+      .then((r) => {
+        notifyCreditsChanged()
+        return r.data
+      }),
   getCategories: () =>
     apiClient.get<Array<{ category: string; product_count: number }>>('/categories').then((r) => r.data),
   searchProducts: (
@@ -376,7 +385,10 @@ export const api = {
           ...(category ? { category } : {}),
         },
       })
-      .then((r) => r.data),
+      .then((r) => {
+        notifyCreditsChanged()
+        return r.data
+      }),
   getDeals: (params?: {
     category?: string
     retailer?: string

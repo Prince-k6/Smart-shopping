@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.models.entities import PriceObservation, RetailerListing
 from backend.app.schemas.api import HistoryPoint, ProductAnalyticsOut, ProductHistoryOut
+from backend.app.services.pricehistory_external_service import fetch_pricehistory_series
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -34,12 +35,51 @@ def get_product_observations(
     return list(db.execute(stmt).all())
 
 
+def get_external_history_samples(db: Session, product_id: int) -> list[dict]:
+    listings = db.scalars(
+        select(RetailerListing).where(RetailerListing.product_id == product_id)
+    ).all()
+    listings = sorted(
+        listings,
+        key=lambda listing: (listing.retailer != "amazon", listing.retailer),
+    )
+
+    samples: list[dict] = []
+    seen: set[tuple[str, float]] = set()
+    for listing in listings:
+        external = fetch_pricehistory_series(listing.product_url)
+        if not external:
+            continue
+        for point in external["points"]:
+            key = (
+                point["collected_at"].isoformat(),
+                float(point["price"]),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            samples.append({
+                "price": float(point["price"]),
+                "collected_at": point["collected_at"],
+                "retailer": "pricehistory",
+                "source": "pricehistory.app",
+            })
+        break
+    samples.sort(key=lambda item: item["collected_at"])
+    return samples
+
+
 def get_product_history(
     db: Session,
     product_id: int,
     days: Optional[int] = None,
 ) -> ProductHistoryOut:
     rows = get_product_observations(db, product_id, days=days)
+    cutoff = (
+        datetime.now(timezone.utc) - timedelta(days=days)
+        if days is not None and days > 0
+        else None
+    )
     points = [
         HistoryPoint(
             observation_id=obs.id,
@@ -53,6 +93,22 @@ def get_product_history(
         )
         for obs, listing in rows
     ]
+    for index, external in enumerate(get_external_history_samples(db, product_id), start=1):
+        if cutoff and _ensure_utc(external["collected_at"]) < cutoff:
+            continue
+        points.append(
+            HistoryPoint(
+                observation_id=-index,
+                listing_id=0,
+                retailer="pricehistory",
+                price=external["price"],
+                mrp=None,
+                availability="in_stock",
+                source=external["source"],
+                collected_at=_ensure_utc(external["collected_at"]),
+            )
+        )
+    points.sort(key=lambda point: point.collected_at)
     retailers = sorted({p.retailer for p in points})
     return ProductHistoryOut(
         product_id=product_id,
@@ -66,8 +122,13 @@ def get_product_history(
 def compute_product_analytics(db: Session, product_id: int) -> ProductAnalyticsOut:
     rows = get_product_observations(db, product_id, days=None)
     valid = [(obs, listing) for obs, listing in rows if obs.price is not None and obs.price > 0]
+    external_valid = [
+        sample
+        for sample in get_external_history_samples(db, product_id)
+        if sample["price"] is not None and sample["price"] > 0
+    ]
 
-    if not valid:
+    if not valid and not external_valid:
         return ProductAnalyticsOut(
             product_id=product_id,
             observation_count=0,
@@ -75,18 +136,37 @@ def compute_product_analytics(db: Session, product_id: int) -> ProductAnalyticsO
             message="No historical price observations recorded yet for this product.",
         )
 
-    prices = np.array([obs.price for obs, _ in valid], dtype=float)
+    prices = np.array(
+        [*[obs.price for obs, _ in valid], *[sample["price"] for sample in external_valid]],
+        dtype=float,
+    )
     min_idx = int(np.argmin(prices))
-    lowest_obs, lowest_listing = valid[min_idx]
+    if min_idx < len(valid):
+        lowest_obs, lowest_listing = valid[min_idx]
+        lowest_retailer = lowest_listing.retailer
+        lowest_at = _ensure_utc(lowest_obs.collected_at)
+    else:
+        lowest_external = external_valid[min_idx - len(valid)]
+        lowest_retailer = "pricehistory"
+        lowest_at = _ensure_utc(lowest_external["collected_at"])
 
     now = datetime.now(timezone.utc)
     cutoff_7 = now - timedelta(days=7)
     cutoff_30 = now - timedelta(days=30)
     cutoff_90 = now - timedelta(days=90)
 
-    p_7 = [obs.price for obs, _ in valid if _ensure_utc(obs.collected_at) >= cutoff_7]
-    p_30 = [obs.price for obs, _ in valid if _ensure_utc(obs.collected_at) >= cutoff_30]
-    p_90 = [obs.price for obs, _ in valid if _ensure_utc(obs.collected_at) >= cutoff_90]
+    p_7 = [
+        *[obs.price for obs, _ in valid if _ensure_utc(obs.collected_at) >= cutoff_7],
+        *[sample["price"] for sample in external_valid if _ensure_utc(sample["collected_at"]) >= cutoff_7],
+    ]
+    p_30 = [
+        *[obs.price for obs, _ in valid if _ensure_utc(obs.collected_at) >= cutoff_30],
+        *[sample["price"] for sample in external_valid if _ensure_utc(sample["collected_at"]) >= cutoff_30],
+    ]
+    p_90 = [
+        *[obs.price for obs, _ in valid if _ensure_utc(obs.collected_at) >= cutoff_90],
+        *[sample["price"] for sample in external_valid if _ensure_utc(sample["collected_at"]) >= cutoff_90],
+    ]
 
     avg_price = float(np.mean(prices))
     vol_std = float(np.std(prices, ddof=1)) if len(prices) > 1 else 0.0
@@ -101,28 +181,29 @@ def compute_product_analytics(db: Session, product_id: int) -> ProductAnalyticsO
         if prev_p > 0:
             recent_change_pct = round(((curr_p - prev_p) / prev_p) * 100.0, 2)
 
-    if len(valid) < 5:
+    observation_count = len(valid) + len(external_valid)
+    if observation_count < 5:
         sufficiency = "LIMITED"
         msg = (
-            f"{len(valid)} real observation(s) recorded. At least 5 observations are needed for "
+            f"{observation_count} real observation(s) recorded. At least 5 observations are needed for "
             f"reliable trend comparisons and 10 for ML forecasting."
         )
-    elif len(valid) < 10:
+    elif observation_count < 10:
         sufficiency = "MODERATE"
         msg = (
-            f"{len(valid)} real observations recorded. Historical stats are available; "
+            f"{observation_count} real observations recorded. Historical stats are available; "
             f"at least 10 observations are required to train ML forecasting models."
         )
     else:
         sufficiency = "SUFFICIENT"
-        msg = f"Analytics computed from {len(valid)} real stored price observations."
+        msg = f"Analytics computed from {observation_count} real stored price observations."
 
     return ProductAnalyticsOut(
         product_id=product_id,
-        observation_count=len(valid),
-        lowest_price=round(float(lowest_obs.price), 2),
-        lowest_price_retailer=lowest_listing.retailer,
-        lowest_price_at=_ensure_utc(lowest_obs.collected_at),
+        observation_count=observation_count,
+        lowest_price=round(float(prices[min_idx]), 2),
+        lowest_price_retailer=lowest_retailer,
+        lowest_price_at=lowest_at,
         highest_price=round(float(np.max(prices)), 2),
         average_price=round(avg_price, 2),
         avg_7d=round(float(np.mean(p_7)), 2) if p_7 else None,
