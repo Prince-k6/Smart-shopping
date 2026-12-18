@@ -186,7 +186,7 @@ export function ProductDetailPage() {
 
   if (error || !detail || !comparison) {
     return (
-      <div className="rounded-2xl border border-rose-800 bg-rose-950 p-6 text-rose-200">
+      <div className="rounded-2xl border border-[#DFB5AA] bg-[#F8E2DC] p-6 text-[#7D2B1D]">
         <p className="font-bold">{error || 'Product not found'}</p>
         <Link to="/search" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold underline">
           <ArrowLeft className="h-4 w-4" /> Back to search
@@ -207,12 +207,12 @@ export function ProductDetailPage() {
 
   const scoreColor =
     (dealScore?.score ?? 0) >= 75
-      ? 'bg-brass text-white'
+      ? 'bg-sage text-cream'
       : (dealScore?.score ?? 0) >= 58
-        ? 'bg-teal-600 text-white'
+        ? 'bg-espresso text-cream'
         : (dealScore?.score ?? 0) >= 42
-          ? 'bg-amber-500 text-white'
-          : 'bg-rose-600 text-white'
+          ? 'bg-champagne text-espresso'
+          : 'bg-[#F8E2DC] text-[#7D2B1D]'
 
   return (
     <div className="space-y-6 pb-16">
@@ -295,7 +295,7 @@ export function ProductDetailPage() {
                       href={comparison.cheapest_offer.product_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-brass px-4 py-2 text-xs font-bold text-white hover:bg-rose-700"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-espresso px-4 py-2 text-xs font-bold text-cream hover:bg-coffee"
                     >
                       Buy on {comparison.cheapest_offer.retailer_display_name} <ExternalLink className="h-3.5 w-3.5" />
                     </a>
@@ -354,7 +354,7 @@ export function ProductDetailPage() {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-brass py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+                className="w-full rounded-xl bg-espresso py-2.5 text-sm font-bold text-cream hover:bg-coffee"
               >
                 Watch This Price
               </button>
@@ -388,7 +388,7 @@ export function ProductDetailPage() {
             </div>
             <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-inset">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-500 via-teal-500 to-emerald-600 transition-all"
+                className="h-full rounded-full bg-gradient-to-r from-[#D9B98C] via-[#B88952] to-[#482513] transition-all"
                 style={{ width: `${dealScore.score}%` }}
               />
             </div>
@@ -396,7 +396,7 @@ export function ProductDetailPage() {
               Verdict: {dealScore.verdict}
             </div>
             {dealScore.is_fake_discount_suspected && (
-              <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-800 bg-rose-950 p-3 text-xs text-rose-200">
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#DFB5AA] bg-[#F8E2DC] p-3 text-xs text-[#7D2B1D]">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>Fake Discount Alert: Claimed MRP discount is high, but price sits above historical average.</span>
               </div>
@@ -457,7 +457,7 @@ export function ProductDetailPage() {
             </div>
 
             {forecast.status === 'INSUFFICIENT_DATA' ? (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-800 bg-amber-950 p-4 text-xs text-amber-200">
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-champagne bg-inset p-4 text-xs text-espresso">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
                   <p className="font-semibold">Forecast Suppressed (Honest Data Gate)</p>
@@ -527,7 +527,7 @@ export function ProductDetailPage() {
                   <tr key={offer.listing_id} className={`border-b border-line ${idx === 0 ? 'bg-inset/60' : ''}`}>
                     <td className="py-3 font-bold text-paper">
                       <div className="flex items-center gap-1.5">
-                        {idx === 0 && <Crown className="h-4 w-4 text-amber-500" />}
+                        {idx === 0 && <Crown className="h-4 w-4 text-honey" />}
                         <span>{offer.retailer_display_name}</span>
                       </div>
                       <div className="text-[11px] font-normal text-muted">
@@ -551,7 +551,7 @@ export function ProductDetailPage() {
                     </td>
                     <td className="py-3 text-xs">
                       {isQuickComm ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-950 px-2.5 py-0.5 font-bold text-amber-200">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-sage-line bg-sage-soft px-2.5 py-0.5 font-bold text-sage">
                           <Clock className="h-3 w-3" />
                           10–20 mins
                         </span>
@@ -568,7 +568,7 @@ export function ProductDetailPage() {
                         href={offer.product_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg bg-brass px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+                        className="inline-flex items-center gap-1 rounded-lg bg-espresso px-3 py-1.5 text-xs font-bold text-cream hover:bg-coffee"
                       >
                         Buy Now <ExternalLink className="h-3 w-3" />
                       </a>

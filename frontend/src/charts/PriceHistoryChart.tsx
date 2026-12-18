@@ -14,12 +14,12 @@ import { formatINR } from '../components/StatusBadge'
 import { HistoryPoint } from '../services/api'
 
 const RETAILER_COLORS: Record<string, string> = {
-  amazon: '#f97316',
-  flipkart: '#85b3ff',
-  croma: '#10b981',
-  blinkit: '#eab308',
-  zepto: '#c3a0ff',
-  instamart: '#ec4899',
+  amazon: '#482513',
+  flipkart: '#B88952',
+  croma: '#754321',
+  blinkit: '#9C6B3B',
+  zepto: '#D9B98C',
+  instamart: '#5C4033',
 }
 
 interface Props {
@@ -71,7 +71,7 @@ export function PriceHistoryChart({
   ]
 
   return (
-    <div className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
+    <div className="rounded-2xl border border-line bg-panel p-5 shadow-[0_8px_24px_rgba(72,37,19,0.07)]">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-bold text-paper">Price history graph</h3>
@@ -87,8 +87,8 @@ export function PriceHistoryChart({
               onClick={() => onSelectDays(p.value)}
               className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                 selectedDays === p.value
-                  ? 'bg-brass text-white shadow-sm'
-                  : 'text-copy hover:text-paper'
+                  ? 'bg-espresso text-cream shadow-sm'
+                  : 'text-copy hover:text-coffee'
               }`}
             >
               {p.label}
@@ -99,21 +99,21 @@ export function PriceHistoryChart({
 
       {/* Buyhatke Price Graph Summary Strip */}
       <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl bg-ember px-3 py-2">
-          <div className="text-[11px] font-semibold text-honey">Lowest Price</div>
-          <div className="text-sm font-extrabold text-honey">{formatINR(lowestPrice)}</div>
+        <div className="rounded-xl border border-sage-line bg-sage-soft px-3.5 py-2.5">
+          <div className="text-[11px] font-semibold text-sage">Lowest Price</div>
+          <div className="text-base font-extrabold text-sage">{formatINR(lowestPrice)}</div>
         </div>
-        <div className="rounded-xl bg-canvas px-3 py-2">
+        <div className="rounded-xl border border-line bg-inset px-3.5 py-2.5">
           <div className="text-[11px] font-semibold text-muted">Average Price</div>
-          <div className="text-sm font-extrabold text-paper">{formatINR(averagePrice)}</div>
+          <div className="text-base font-extrabold text-paper">{formatINR(averagePrice)}</div>
         </div>
-        <div className="rounded-xl bg-rose-950 px-3 py-2">
-          <div className="text-[11px] font-semibold text-rose-200">Highest Price</div>
-          <div className="text-sm font-extrabold text-rose-200">{formatINR(highestPrice)}</div>
+        <div className="rounded-xl border border-champagne bg-[#F5E6D3] px-3.5 py-2.5">
+          <div className="text-[11px] font-semibold text-coffee">Highest Price</div>
+          <div className="text-base font-extrabold text-espresso">{formatINR(highestPrice)}</div>
         </div>
-        <div className="rounded-xl bg-blue-950 px-3 py-2">
-          <div className="text-[11px] font-semibold text-blue-200">Current Best</div>
-          <div className="text-sm font-extrabold text-blue-200">{formatINR(currentPrice)}</div>
+        <div className="rounded-xl border border-honey bg-canvas px-3.5 py-2.5">
+          <div className="text-[11px] font-semibold text-honey">Current Best</div>
+          <div className="text-base font-extrabold text-espresso">{formatINR(currentPrice)}</div>
         </div>
       </div>
 
@@ -131,11 +131,11 @@ export function PriceHistoryChart({
         <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#383838" />
-              <XAxis dataKey="dateLabel" tick={{ fontSize: 12, fill: '#aeaeae' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#D8C2A8" />
+              <XAxis dataKey="dateLabel" tick={{ fontSize: 12, fill: '#482513', fontWeight: 500 }} />
               <YAxis
                 tickFormatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`}
-                tick={{ fontSize: 12, fill: '#aeaeae' }}
+                tick={{ fontSize: 12, fill: '#482513', fontWeight: 500 }}
                 width={80}
                 domain={['auto', 'auto']}
               />
@@ -147,35 +147,38 @@ export function PriceHistoryChart({
                 }}
                 contentStyle={{
                   borderRadius: '0.75rem',
-                  borderColor: '#383838',
-                  backgroundColor: '#141414',
-                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                  borderColor: '#D8C2A8',
+                  backgroundColor: '#FFF9F0',
+                  color: '#302017',
+                  boxShadow: '0 10px 24px rgba(72, 37, 19, 0.12)',
                 }}
               />
-              <Legend />
+              <Legend wrapperStyle={{ color: '#302017', fontSize: '12px', fontWeight: 600 }} />
               {lowestPrice !== null && (
                 <ReferenceLine
                   y={lowestPrice}
-                  stroke="#70d8b5"
+                  stroke="#2E6F40"
                   strokeDasharray="4 4"
                   label={{
                     value: `Lowest ${formatINR(lowestPrice)}`,
                     position: 'insideBottomLeft',
-                    fill: '#70d8b5',
+                    fill: '#2E6F40',
                     fontSize: 11,
+                    fontWeight: 600,
                   }}
                 />
               )}
               {currentPrice !== null && (
                 <ReferenceLine
                   y={currentPrice}
-                  stroke="#85b3ff"
+                  stroke="#482513"
                   strokeDasharray="2 2"
                   label={{
                     value: `Current ${formatINR(currentPrice)}`,
                     position: 'insideTopRight',
-                    fill: '#85b3ff',
+                    fill: '#482513',
                     fontSize: 11,
+                    fontWeight: 600,
                   }}
                 />
               )}
@@ -185,8 +188,8 @@ export function PriceHistoryChart({
                   type="monotone"
                   dataKey={ret}
                   name={ret}
-                  stroke={RETAILER_COLORS[ret] || '#f5f5f5'}
-                  strokeWidth={2.5}
+                  stroke={RETAILER_COLORS[ret] || '#482513'}
+                  strokeWidth={2.75}
                   dot={{ r: 4 }}
                   activeDot={{ r: 6 }}
                   connectNulls

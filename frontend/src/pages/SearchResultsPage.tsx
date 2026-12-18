@@ -1,5 +1,7 @@
 import {
   AlertCircle,
+  ExternalLink,
+  Layers,
   Link2,
   PlusCircle,
   RefreshCw,
@@ -8,7 +10,7 @@ import {
 } from 'lucide-react'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ProductGrid, ProductGridLoading } from '../components/ProductGrid'
+import { formatINR } from '../components/StatusBadge'
 import { api, SearchResponse } from '../services/api'
 
 const CATEGORY_PRESETS = [
@@ -26,16 +28,12 @@ const CATEGORY_PRESETS = [
   'Other',
 ]
 
-const STORE_GROUPS = [
-  { label: 'E-Commerce', stores: [
-    { key: 'amazon', label: 'Amazon' },
-    { key: 'flipkart', label: 'Flipkart' },
-  ] },
-  { label: 'Quick Commerce', stores: [
-    { key: 'blinkit', label: 'Blinkit' },
-    { key: 'zepto', label: 'Zepto' },
-    { key: 'instamart', label: 'Instamart' },
-  ] },
+const LIVE_PLATFORM_OPTIONS = [
+  { key: 'amazon', label: 'Amazon' },
+  { key: 'flipkart', label: 'Flipkart' },
+  { key: 'blinkit', label: 'Blinkit' },
+  { key: 'zepto', label: 'Zepto' },
+  { key: 'instamart', label: 'Instamart' },
 ]
 
 export function SearchResultsPage() {
@@ -43,6 +41,7 @@ export function SearchResultsPage() {
   const navigate = useNavigate()
 
   const query = searchParams.get('q') || ''
+  const retailerFilter = ''
   const categoryFilter = searchParams.get('category') || ''
   const initialLookup = searchParams.get('live')
   const [selectedLivePlatforms, setSelectedLivePlatforms] = useState<string[]>(['amazon'])
@@ -69,9 +68,15 @@ export function SearchResultsPage() {
   const [urlLookupLoading, setUrlLookupLoading] = useState(false)
   const [urlLookupError, setUrlLookupError] = useState<string | null>(null)
 
+  const PAGE_SIZE = 15
   const [data, setData] = useState<SearchResponse | null>(null)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
+  }, [data])
 
   useEffect(() => {
     api.getCategories()
@@ -100,7 +105,7 @@ export function SearchResultsPage() {
       setError(null)
       try {
         const search = (fetchLive: boolean, stores?: string[]) =>
-          api.searchProducts(qText.trim(), undefined, categoryFilter || undefined, {
+          api.searchProducts(qText.trim(), retailerFilter || undefined, categoryFilter || undefined, {
             live: fetchLive,
             platforms: stores,
             forceRefresh,
@@ -113,7 +118,6 @@ export function SearchResultsPage() {
         if (request === latestSearch.current) setData(result)
       } catch (err: unknown) {
         if (request !== latestSearch.current) return
-        setData(null)
         const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
         const code = (err as { code?: string })?.code
         if (code === 'ECONNABORTED' || code === 'ETIMEDOUT') {
@@ -158,7 +162,7 @@ export function SearchResultsPage() {
       if (res.product_id) {
         navigate(`/products/${res.product_id}`)
       } else {
-        setSearchParams({ q: res.product_name })
+        await executeSearch(res.product_name, 'catalog')
       }
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
@@ -178,7 +182,6 @@ export function SearchResultsPage() {
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               type="text"
-              aria-label="Search products"
               value={query}
               onChange={(e) => editFilters('q', e.target.value)}
               placeholder="Search products, brands, models..."
@@ -189,7 +192,7 @@ export function SearchResultsPage() {
             <button
               type="submit"
               disabled={loading || !query.trim() || selectedLivePlatforms.length === 0}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brass px-3 py-2.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-espresso px-3 py-2.5 text-xs font-bold text-cream hover:bg-coffee disabled:opacity-50"
             >
               <Zap className="h-4 w-4" />
               Live Fetch
@@ -198,32 +201,55 @@ export function SearchResultsPage() {
         </div>
 
         <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2">
-          {STORE_GROUPS.map(({ label, stores }) => {
-            const keys = stores.map(store => store.key)
-            const allSelected = keys.every(key => selectedLivePlatforms.includes(key))
-            return (
-              <div key={label} role="group" aria-label={label} className="flex flex-wrap items-center gap-2 bg-canvas p-3">
-                <span className="mr-1 text-xs font-bold text-copy">{label}</span>
-                {stores.map(store => (
-                  <button key={store.key} type="button" onClick={() => togglePlatform(store.key)}
-                    aria-pressed={selectedLivePlatforms.includes(store.key)}
-                    className="border border-line bg-panel px-3 py-2 text-xs text-copy hover:bg-inset aria-pressed:border-honey aria-pressed:bg-ember aria-pressed:text-honey">
-                    {store.label}
-                  </button>
-                ))}
-                <button type="button" className="ml-auto px-2 py-2 text-xs text-copy underline hover:text-honey"
-                  onClick={() => selectStores(allSelected
-                    ? selectedLivePlatforms.filter(key => !keys.includes(key))
-                    : Array.from(new Set([...selectedLivePlatforms, ...keys])))}>
-                  {allSelected ? 'Clear All' : 'Select All'}
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2">
+            <span className="mr-1 text-xs font-bold text-copy">E-Commerce</span>
+            {LIVE_PLATFORM_OPTIONS.filter((p) => ['amazon', 'flipkart'].includes(p.key)).map((p) => {
+              const checked = selectedLivePlatforms.includes(p.key)
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => togglePlatform(p.key)}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                    checked
+                      ? 'border-espresso bg-inset text-espresso'
+                      : 'border-line bg-panel text-muted hover:bg-inset'
+                  }`}
+                >
+                  {p.label}
                 </button>
-              </div>
-            )
-          })}
+              )
+            })}
+            <button type="button" onClick={() => selectStores(['amazon', 'flipkart'])}
+              className="ml-auto rounded-lg bg-panel px-2 py-1 text-[11px] font-semibold text-copy ring-1 ring-line hover:bg-inset">
+              Select All
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2">
+            <span className="mr-1 text-xs font-bold text-copy">Quick Commerce</span>
+            {LIVE_PLATFORM_OPTIONS.filter((p) => ['blinkit', 'zepto', 'instamart'].includes(p.key)).map((p) => {
+              const checked = selectedLivePlatforms.includes(p.key)
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => togglePlatform(p.key)}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                    checked
+                      ? 'border-espresso bg-inset text-espresso'
+                      : 'border-line bg-panel text-muted hover:bg-inset'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              )
+            })}
+            <button type="button" onClick={() => selectStores(['blinkit', 'zepto', 'instamart'])}
+              className="ml-auto rounded-lg bg-panel px-2 py-1 text-[11px] font-semibold text-copy ring-1 ring-line hover:bg-inset">
+              Select All
+            </button>
+          </div>
         </div>
-        <p className="mt-3 text-xs text-muted">
-          Typing searches the catalog for free. Live Fetch checks {selectedLivePlatforms.length} selected {selectedLivePlatforms.length === 1 ? 'store' : 'stores'} and may use API credits.
-        </p>
 
         {data && (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs text-muted">
@@ -231,9 +257,9 @@ export function SearchResultsPage() {
             {data.cache_hit && query.trim() && (
               <button
                 type="button"
-                disabled={loading || selectedLivePlatforms.length === 0}
+                disabled={loading}
                 onClick={() => executeSearch(query.trim(), 'live', true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-800 bg-amber-950 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-950"
+                className="inline-flex items-center gap-1 rounded-lg border border-champagne bg-inset px-2.5 py-1 text-[11px] font-bold text-coffee hover:bg-champagne/30"
               >
                 <RefreshCw className="h-3 w-3" />
                   Force Refresh
@@ -259,12 +285,11 @@ export function SearchResultsPage() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2 text-xs font-semibold text-copy">
             <Link2 className="h-4 w-4 text-honey" />
-            <span>Track a store link · Up to 1 credit for a fresh price</span>
+            <span>Track Product by Store URL (0 cr resolve + cached or 1 cr item fetch):</span>
           </div>
           <div className="flex flex-1 gap-2">
             <input
               type="url"
-              aria-label="Store product URL"
               value={productUrlInput}
               onChange={(e) => setProductUrlInput(e.target.value)}
               placeholder="Paste product link (e.g., https://www.croma.com/.../p/317418)"
@@ -273,31 +298,28 @@ export function SearchResultsPage() {
             <button
               type="submit"
               disabled={urlLookupLoading || !productUrlInput.trim()}
-              className="rounded-xl bg-brass px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              className="rounded-xl bg-espresso px-4 py-2 text-xs font-semibold text-cream hover:bg-coffee disabled:opacity-50"
             >
               {urlLookupLoading ? 'Looking up...' : 'Fetch Item'}
             </button>
           </div>
         </div>
-        {urlLookupError && <p className="mt-2 text-xs font-medium text-rose-200">{urlLookupError}</p>}
+        {urlLookupError && <p className="mt-2 text-xs font-medium text-[#7D2B1D]">{urlLookupError}</p>}
       </form>
 
-      {!loading && data && data.live_connector_errors.length > 0 && (
-        <p role="alert" className="text-sm text-rose-200">
-          Could not get live prices from {data.live_connector_errors.map(e => e.retailer).join(', ')}.
-          {' '}Try again later or select a different store.
-        </p>
-      )}
-
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-800 bg-rose-950 p-4 text-sm text-rose-200">
+        <div className="flex items-center gap-2 rounded-xl border border-[#DFB5AA] bg-[#F8E2DC] p-4 text-sm text-[#7D2B1D]">
           <AlertCircle className="h-5 w-5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <ProductGridLoading />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-56 animate-pulse rounded-2xl bg-inset" />
+          ))}
+        </div>
       ) : data && data.results.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line bg-panel p-10 text-center">
           <h3 className="text-base font-bold text-paper">No Matching Products Found</h3>
@@ -305,7 +327,7 @@ export function SearchResultsPage() {
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-2 rounded-xl bg-brass px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700"
+              className="inline-flex items-center gap-2 rounded-xl bg-espresso px-4 py-2.5 text-sm font-semibold text-cream hover:bg-coffee"
             >
               <PlusCircle className="h-4 w-4" />
               Record Observed Price / Import CSV
@@ -319,7 +341,93 @@ export function SearchResultsPage() {
           </div>
         </div>
       ) : (
-        data && <ProductGrid items={data.results} />
+        <>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {data?.results.slice(0, visibleCount).map((product) => (
+              <Link
+                key={product.id}
+                to={`/products/${product.id}`}
+                className="group flex flex-col justify-between rounded-2xl border border-line bg-panel p-5 shadow-[0_6px_18px_rgba(72,37,19,0.06)] transition hover:-translate-y-1 hover:border-honey hover:shadow-[0_14px_30px_rgba(72,37,19,0.12)]"
+              >
+                <div>
+                  <div className="mb-3 flex items-start justify-between gap-2">
+                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-canvas p-1.5">
+                      {product.image_url ? (
+                        <img src={product.image_url} alt={product.canonical_name} className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" />
+                      ) : (
+                        <span className="text-xs font-bold text-muted">NO IMG</span>
+                      )}
+                    </div>
+                  <div className="flex flex-col items-end gap-1">
+                    {product.category && (
+                      <span className="rounded-full bg-inset px-2.5 py-0.5 text-[11px] font-medium text-copy">
+                        {product.category}
+                      </span>
+                    )}
+                    {product.offer_count >= 2 && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-champagne bg-inset px-2 py-0.5 text-[11px] font-bold text-espresso">
+                        <Layers className="h-3 w-3" />
+                        {product.offer_count} Offers Compared
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <h3 className="line-clamp-2 text-base font-bold text-paper group-hover:text-honey">
+                  {product.canonical_name}
+                </h3>
+                <p className="mt-1 text-xs text-muted">
+                  {[product.brand, product.variant].filter(Boolean).join(' • ') || 'Canonical Product'}
+                </p>
+              </div>
+
+              <div className="mt-5 border-t border-line pt-4">
+                <div className="flex items-baseline justify-between">
+                  <div>
+                    <div className="text-xs text-muted">Lowest verified price</div>
+                    <div className="text-2xl font-extrabold text-espresso">
+                      {product.lowest_current_price !== null ? (
+                        formatINR(product.lowest_current_price)
+                      ) : (
+                        <span className="text-sm font-medium text-muted">Price unavailable</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right text-xs text-muted">
+                    {product.cheapest_retailer && (
+                      <div className="font-semibold uppercase text-copy">{product.cheapest_retailer}</div>
+                    )}
+                    <div>
+                      {product.offer_count} listing(s) • {product.observation_count} obs
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-honey">
+                  View Price Graph & Compare <ExternalLink className="h-3.5 w-3.5" />
+                </div>
+              </div>
+              </Link>
+            ))}
+          </div>
+
+          {data && data.results.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-5 py-3.5 text-xs text-muted shadow-sm">
+              <span>
+                Showing <strong className="text-paper">{Math.min(visibleCount, data.results.length)}</strong> of{' '}
+                <strong className="text-paper">{data.results.length}</strong> products
+              </span>
+              {visibleCount < data.results.length && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-espresso px-4 py-2 text-xs font-bold text-cream transition hover:bg-coffee"
+                >
+                  Load {Math.min(PAGE_SIZE, data.results.length - visibleCount)} More Products
+                </button>
+              )}
+            </div>
+          )}
+        </>
       )}
     </div>
   )

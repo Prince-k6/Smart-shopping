@@ -128,7 +128,7 @@ export function IntegrationsPage() {
               )}
               <p className="rounded-xl bg-canvas p-3 leading-relaxed text-copy">{s.reason}</p>
               {s.error_message && s.status === 'ERROR' && (
-                <p className="rounded-xl bg-rose-950 p-3 text-rose-200">Error: {s.error_message}</p>
+                <p className="rounded-xl border border-[#DFB5AA] bg-[#F8E2DC] p-3 text-[#7D2B1D]">Error: {s.error_message}</p>
               )}
             </div>
           </div>

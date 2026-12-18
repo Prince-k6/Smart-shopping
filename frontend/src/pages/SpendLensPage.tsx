@@ -20,8 +20,6 @@ export function SpendLensPage() {
   const [summary, setSummary] = useState<SpendLensSummaryOut | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
   const [retailer, setRetailer] = useState('flipkart')
   const [itemTitle, setItemTitle] = useState('')
   const [category, setCategory] = useState('Smartphones')
@@ -33,12 +31,9 @@ export function SpendLensPage() {
   const loadSummary = useCallback(async () => {
     if (!user) return
     setLoading(true)
-    setError('')
     try {
       const res = await api.getSpendLens()
       setSummary(res)
-    } catch {
-      setError('Could not load purchases.')
     } finally {
       setLoading(false)
     }
@@ -51,7 +46,6 @@ export function SpendLensPage() {
   const handleAddPurchase = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormMsg(null)
-    setSaving(true)
     try {
       await api.addSpendRecord({
         retailer,
@@ -70,37 +64,27 @@ export function SpendLensPage() {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
       setFormMsg(msg || 'Failed to log purchase.')
-    } finally {
-      setSaving(false)
     }
   }
 
   const handleDelete = async (id: number) => {
-    setSaving(true)
-    setFormMsg(null)
-    try {
-      await api.deleteSpendRecord(id)
-      await loadSummary()
-    } catch {
-      setError('Could not delete this purchase.')
-    } finally {
-      setSaving(false)
-    }
+    await api.deleteSpendRecord(id)
+    await loadSummary()
   }
 
   if (!user) {
     return (
-      <div className="account-gate">
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-ember text-honey">
+      <div className="mx-auto max-w-xl rounded-3xl border border-line bg-panel p-8 text-center shadow-sm">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-champagne bg-inset text-espresso">
           <Wallet className="h-6 w-6" />
         </div>
-        <h1 className="text-2xl font-extrabold text-paper">Spend Lens</h1>
+        <h1 className="text-2xl font-extrabold text-paper">Spend Lens — Smart Expense Tracker</h1>
         <p className="mt-2 text-sm text-copy">
-          Track your orders across stores, review monthly spending and see how much you saved on each purchase.
+          Inspired by Buyhatke Spend Lens: track your orders across Amazon, Flipkart, Blinkit, Zepto, Instamart, and Croma to visualize monthly spending and real MRP savings.
         </p>
         <Link
           to="/auth"
-          className="mt-5 inline-block rounded-xl bg-brass px-6 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+          className="mt-5 inline-block rounded-xl bg-espresso px-6 py-2.5 text-sm font-bold text-cream hover:bg-coffee"
         >
           Sign In to Open Spend Lens
         </Link>
@@ -113,22 +97,20 @@ export function SpendLensPage() {
 
   return (
     <div className="space-y-8 pb-16">
-      <section className="page-banner p-6 text-white shadow-md sm:p-8">
+      <section className="page-banner p-6 text-paper shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-emerald-200">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-champagne bg-panel px-3 py-1 text-xs font-bold text-espresso">
               <Wallet className="h-3.5 w-3.5" />
-              Spend Lens
+              Buyhatke-Style Spend Lens
             </div>
-            <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">Spending & savings</h1>
+            <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">Your Online Shopping Spend & Savings</h1>
             <p className="mt-1 text-sm text-copy">
               Track verified purchases across quick-commerce & e-commerce stores or log directly from any product page.
             </p>
           </div>
         </div>
       </section>
-
-      {error && <p role="alert">{error} <button onClick={loadSummary} className="underline">Reload purchases</button></p>}
 
       {/* KPI Row */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -143,7 +125,7 @@ export function SpendLensPage() {
           <div className="mt-1 text-xs text-muted">{summary?.order_count ?? 0} logged order(s)</div>
         </div>
 
-        <div className="rounded-2xl border border-brass bg-ember p-5 shadow-sm">
+        <div className="rounded-2xl border border-sage-line bg-sage-soft p-5 shadow-[0_6px_18px_rgba(72,37,19,0.05)]">
           <div className="flex items-center justify-between text-xs font-semibold text-honey">
             <span>TOTAL SAVED VS MRP</span>
             <PiggyBank className="h-4 w-4 text-honey" />
@@ -179,19 +161,19 @@ export function SpendLensPage() {
 
       {/* Charts */}
       {summary && summary.order_count > 0 && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
             <h2 className="mb-3 text-base font-bold text-paper">Monthly Spend vs Savings</h2>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summary.by_month}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#383838" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#D8C2A8" />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                   <YAxis tickFormatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`} tick={{ fontSize: 11 }} width={72} />
-                  <Tooltip contentStyle={{ backgroundColor: '#141414', borderColor: '#383838' }} formatter={(val: unknown) => formatINR(Number(val))} />
+                  <Tooltip contentStyle={{ backgroundColor: '#FFF9F0', borderColor: '#D8C2A8', color: '#302017', boxShadow: '0 8px 20px rgba(72,37,19,0.1)' }} formatter={(val: unknown) => formatINR(Number(val))} />
                   <Legend />
-                  <Bar dataKey="spent" name="Spent (₹)" fill="#ff6276" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="saved" name="Saved (₹)" fill="#10b981" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="spent" name="Spent (₹)" fill="#482513" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="saved" name="Saved (₹)" fill="#2E6F40" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -202,11 +184,11 @@ export function SpendLensPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summary.by_retailer} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#383838" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#D8C2A8" />
                   <XAxis type="number" tickFormatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`} tick={{ fontSize: 11 }} />
                   <YAxis type="category" dataKey="display_name" width={110} tick={{ fontSize: 12 }} />
-                  <Tooltip contentStyle={{ backgroundColor: '#141414', borderColor: '#383838' }} formatter={(val: unknown) => formatINR(Number(val))} />
-                  <Bar dataKey="spent" name="Spent (₹)" fill="#84b6d6" radius={[0, 6, 6, 0]} />
+                  <Tooltip contentStyle={{ backgroundColor: '#FFF9F0', borderColor: '#D8C2A8', color: '#302017', boxShadow: '0 8px 20px rgba(72,37,19,0.1)' }} formatter={(val: unknown) => formatINR(Number(val))} />
+                  <Bar dataKey="spent" name="Spent (₹)" fill="#754321" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -215,7 +197,7 @@ export function SpendLensPage() {
       )}
 
       {/* Log Purchase + Records Table */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3">
         <form
           onSubmit={handleAddPurchase}
           className="space-y-3 rounded-2xl border border-line bg-panel p-6 shadow-sm"
@@ -297,8 +279,7 @@ export function SpendLensPage() {
           </div>
           <button
             type="submit"
-            disabled={saving}
-            className="w-full rounded-xl bg-brass py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+            className="w-full rounded-xl bg-espresso py-2.5 text-sm font-bold text-cream hover:bg-coffee"
           >
             Add to Spend Lens
           </button>
@@ -311,7 +292,7 @@ export function SpendLensPage() {
             <div className="h-40 animate-pulse rounded-xl bg-inset" />
           ) : !summary || summary.records.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line bg-canvas p-8 text-center text-sm text-muted">
-              No purchases logged yet. Add an order here or choose <strong>Log to Spend Lens</strong> on a product page.
+              No purchases logged yet. Add an order on the left or click <strong>Log Purchase</strong> on any product page.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -354,10 +335,9 @@ export function SpendLensPage() {
                       <td className="py-2.5 text-right">
                         <button
                           type="button"
-                          disabled={saving}
                           onClick={() => handleDelete(rec.id)}
                           aria-label={`Delete ${rec.item_title}`}
-                          className="rounded-lg p-1 text-rose-200 hover:bg-rose-950"
+                          className="rounded-lg p-1 text-[#7D2B1D] hover:bg-[#F8E2DC]"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
