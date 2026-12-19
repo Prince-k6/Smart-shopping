@@ -30,11 +30,11 @@ For production, also replace `SECRET_KEY` with a long random value and restrict 
 ## 2. Install backend dependencies
 
 ```bash
-python3 -m venv backend/.venv
-backend/.venv/bin/pip install -r backend/requirements.txt
+python3 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
 ```
 
-On Windows PowerShell, activate/use the equivalent virtualenv executable under `backend\.venv\Scripts\`.
+On Windows PowerShell, activate/use the equivalent virtualenv executable under `.venv\Scripts\`.
 
 ## 3. Install frontend dependencies
 
@@ -49,7 +49,7 @@ cd ..
 From the repository root:
 
 ```bash
-backend/.venv/bin/python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Verify:
@@ -116,7 +116,7 @@ external_product_id,collected_at,collection_event_id,image_url
 Run:
 
 ```bash
-backend/.venv/bin/python scripts/import_observations.py path/to/observations.csv
+.venv/bin/python scripts/import_observations.py path/to/observations.csv
 ```
 
 ## Test and build commands
@@ -132,5 +132,5 @@ npm run build
 Backend:
 
 ```bash
-backend/.venv/bin/python -m pytest -v backend/tests
+.venv/bin/python -m pytest -v backend/tests
 ```

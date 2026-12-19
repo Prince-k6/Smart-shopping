@@ -53,11 +53,11 @@ Create the environment file:
 cp .env.example .env
 ```
 
-Create and populate the backend environment:
+Create and populate the Python virtual environment:
 
 ```bash
-python3 -m venv backend/.venv
-backend/.venv/bin/pip install -r backend/requirements.txt
+python3 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
 ```
 
 Install frontend dependencies:
@@ -73,7 +73,7 @@ cd ..
 Start the backend from the repository root:
 
 ```bash
-backend/.venv/bin/python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Start the frontend in a second terminal:
@@ -114,7 +114,7 @@ npm run build
 Backend:
 
 ```bash
-backend/.venv/bin/python -m pytest -v backend/tests
+.venv/bin/python -m pytest -v backend/tests
 ```
 
 ## Documentation
