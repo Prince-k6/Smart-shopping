@@ -24,8 +24,18 @@ export function AuthPage() {
       }
       navigate('/dashboard')
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-      setError(msg || 'Authentication failed.')
+      const response = (err as { response?: { status?: number; data?: { detail?: unknown } } })?.response
+      const detail = response?.data?.detail
+      if (typeof detail === 'string' && detail.trim()) {
+        setError(detail)
+      } else if (Array.isArray(detail) && detail.length > 0) {
+        const firstMsg = (detail[0] as { msg?: string })?.msg
+        setError(firstMsg || 'Please check your input and try again.')
+      } else if (!response || response.status === 502 || response.status === 503 || response.status === 504) {
+        setError('Cannot reach the backend server. Make sure it is running on http://127.0.0.1:8000.')
+      } else {
+        setError('Authentication failed.')
+      }
     } finally {
       setSubmitting(false)
     }

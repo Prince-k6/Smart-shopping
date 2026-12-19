@@ -8,8 +8,13 @@ import {
   Search,
   Zap,
 } from 'lucide-react'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  EMPTY_PRODUCT_FILTERS,
+  ProductFilterState,
+  ProductFiltersSidebar,
+} from '../components/ProductFiltersSidebar'
 import { formatINR } from '../components/StatusBadge'
 import { api, SearchResponse } from '../services/api'
 
@@ -73,10 +78,80 @@ export function SearchResultsPage() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [filters, setFilters] = useState<ProductFilterState>(EMPTY_PRODUCT_FILTERS)
+  const [sortBy, setSortBy] = useState<'relevance' | 'price_asc' | 'price_desc' | 'offers'>('relevance')
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE)
-  }, [data])
+  }, [data, filters, sortBy])
+
+  useEffect(() => {
+    setFilters(EMPTY_PRODUCT_FILTERS)
+  }, [query])
+
+  const filteredProducts = useMemo(() => {
+    const items = data?.results ?? []
+    const matched = items.filter((product) => {
+      if (filters.brands.length > 0) {
+        const brand = (product.brand || '').trim().toLowerCase()
+        if (!filters.brands.includes(brand)) return false
+      }
+      if (filters.connectivity.length > 0) {
+        const conn = String(product.attributes?.connectivity || '').trim().toLowerCase()
+        if (!filters.connectivity.includes(conn)) return false
+      }
+      if (filters.colors.length > 0) {
+        const color = String(product.attributes?.color || '').trim().toLowerCase()
+        if (!filters.colors.includes(color)) return false
+      }
+      if (filters.storage.length > 0) {
+        const storage =
+          product.attributes?.storage_gb !== null && product.attributes?.storage_gb !== undefined
+            ? `${product.attributes.storage_gb}gb`.toLowerCase()
+            : ''
+        if (!filters.storage.includes(storage)) return false
+      }
+      if (filters.retailers.length > 0) {
+        const retailer = (product.cheapest_retailer || '').trim().toLowerCase()
+        if (!filters.retailers.includes(retailer)) return false
+      }
+      if (filters.priceMin !== null) {
+        if (product.lowest_current_price === null || product.lowest_current_price < filters.priceMin) {
+          return false
+        }
+      }
+      if (filters.priceMax !== null) {
+        if (product.lowest_current_price === null || product.lowest_current_price > filters.priceMax) {
+          return false
+        }
+      }
+      return true
+    })
+
+    if (sortBy === 'price_asc') {
+      return [...matched].sort((a, b) => {
+        const pa = a.lowest_current_price ?? Number.POSITIVE_INFINITY
+        const pb = b.lowest_current_price ?? Number.POSITIVE_INFINITY
+        return pa - pb
+      })
+    }
+    if (sortBy === 'price_desc') {
+      return [...matched].sort((a, b) => {
+        const pa = a.lowest_current_price ?? -1
+        const pb = b.lowest_current_price ?? -1
+        return pb - pa
+      })
+    }
+    if (sortBy === 'offers') {
+      return [...matched].sort((a, b) => b.offer_count - a.offer_count)
+    }
+    return matched
+  }, [data, filters, sortBy])
+
+  const handleClearAllFilters = () => {
+    setFilters(EMPTY_PRODUCT_FILTERS)
+    if (categoryFilter) editFilters('category', '')
+  }
 
   useEffect(() => {
     api.getCategories()
@@ -200,10 +275,9 @@ export function SearchResultsPage() {
           </div>
         </div>
 
-        <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2">
+        <div className="mt-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2">
-            <span className="mr-1 text-xs font-bold text-copy">E-Commerce</span>
-            {LIVE_PLATFORM_OPTIONS.filter((p) => ['amazon', 'flipkart'].includes(p.key)).map((p) => {
+            {LIVE_PLATFORM_OPTIONS.map((p) => {
               const checked = selectedLivePlatforms.includes(p.key)
               return (
                 <button
@@ -220,32 +294,11 @@ export function SearchResultsPage() {
                 </button>
               )
             })}
-            <button type="button" onClick={() => selectStores(['amazon', 'flipkart'])}
-              className="ml-auto rounded-lg bg-panel px-2 py-1 text-[11px] font-semibold text-copy ring-1 ring-line hover:bg-inset">
-              Select All
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2">
-            <span className="mr-1 text-xs font-bold text-copy">Quick Commerce</span>
-            {LIVE_PLATFORM_OPTIONS.filter((p) => ['blinkit', 'zepto', 'instamart'].includes(p.key)).map((p) => {
-              const checked = selectedLivePlatforms.includes(p.key)
-              return (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => togglePlatform(p.key)}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                    checked
-                      ? 'border-espresso bg-inset text-espresso'
-                      : 'border-line bg-panel text-muted hover:bg-inset'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              )
-            })}
-            <button type="button" onClick={() => selectStores(['blinkit', 'zepto', 'instamart'])}
-              className="ml-auto rounded-lg bg-panel px-2 py-1 text-[11px] font-semibold text-copy ring-1 ring-line hover:bg-inset">
+            <button
+              type="button"
+              onClick={() => selectStores(LIVE_PLATFORM_OPTIONS.map((p) => p.key))}
+              className="ml-auto rounded-lg bg-panel px-2 py-1 text-[11px] font-semibold text-copy ring-1 ring-line hover:bg-inset"
+            >
               Select All
             </button>
           </div>
@@ -254,7 +307,7 @@ export function SearchResultsPage() {
         {data && (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs text-muted">
             <span className="font-semibold text-copy">{data.message}</span>
-            {data.cache_hit && query.trim() && (
+              {data.cache_hit && query.trim() && (
               <button
                 type="button"
                 disabled={loading}
@@ -265,17 +318,6 @@ export function SearchResultsPage() {
                   Force Refresh
               </button>
             )}
-              <select
-                value={categoryFilter}
-                onChange={(e) => editFilters('category', e.target.value)}
-                aria-label="Filter by category"
-                className="ml-auto w-44 shrink-0 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs text-copy focus:border-honey focus:outline-none"
-              >
-                <option value="">All Categories</option>
-                {categoryOptions.map((category) => (
-                  <option key={category} value={category}>{category}</option>
-                ))}
-              </select>
           </div>
         )}
       </form>
@@ -315,16 +357,28 @@ export function SearchResultsPage() {
       )}
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-56 animate-pulse rounded-2xl bg-inset" />
-          ))}
+        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+          <div className="hidden h-96 animate-pulse rounded-2xl bg-inset lg:block" />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-56 animate-pulse rounded-2xl bg-inset" />
+            ))}
+          </div>
         </div>
       ) : data && data.results.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line bg-panel p-10 text-center">
           <h3 className="text-base font-bold text-paper">No Matching Products Found</h3>
           <p className="mx-auto mt-2 max-w-xl text-sm text-copy">{data.message}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
+            {categoryFilter && (
+              <button
+                type="button"
+                onClick={handleClearAllFilters}
+                className="inline-flex items-center gap-2 rounded-xl border border-champagne bg-inset px-4 py-2.5 text-sm font-semibold text-espresso hover:bg-champagne/30"
+              >
+                Clear Category Filter
+              </button>
+            )}
             <Link
               to="/dashboard"
               className="inline-flex items-center gap-2 rounded-xl bg-espresso px-4 py-2.5 text-sm font-semibold text-cream hover:bg-coffee"
@@ -341,93 +395,146 @@ export function SearchResultsPage() {
           </div>
         </div>
       ) : (
-        <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {data?.results.slice(0, visibleCount).map((product) => (
-              <Link
-                key={product.id}
-                to={`/products/${product.id}`}
-                className="group flex flex-col justify-between rounded-2xl border border-line bg-panel p-5 shadow-[0_6px_18px_rgba(72,37,19,0.06)] transition hover:-translate-y-1 hover:border-honey hover:shadow-[0_14px_30px_rgba(72,37,19,0.12)]"
-              >
-                <div>
-                  <div className="mb-3 flex items-start justify-between gap-2">
-                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-canvas p-1.5">
-                      {product.image_url ? (
-                        <img src={product.image_url} alt={product.canonical_name} className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" />
-                      ) : (
-                        <span className="text-xs font-bold text-muted">NO IMG</span>
-                      )}
-                    </div>
-                  <div className="flex flex-col items-end gap-1">
-                    {product.category && (
-                      <span className="rounded-full bg-inset px-2.5 py-0.5 text-[11px] font-medium text-copy">
-                        {product.category}
-                      </span>
-                    )}
-                    {product.offer_count >= 2 && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-champagne bg-inset px-2 py-0.5 text-[11px] font-bold text-espresso">
-                        <Layers className="h-3 w-3" />
-                        {product.offer_count} Offers Compared
-                      </span>
-                    )}
-                  </div>
-                </div>
+        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+          <ProductFiltersSidebar
+            products={data?.results ?? []}
+            categoryFilter={categoryFilter}
+            categoryOptions={categoryOptions}
+            onCategoryChange={(cat) => editFilters('category', cat)}
+            filters={filters}
+            onFiltersChange={setFilters}
+            onClearAll={handleClearAllFilters}
+          />
 
-                <h3 className="line-clamp-2 text-base font-bold text-paper group-hover:text-honey">
-                  {product.canonical_name}
-                </h3>
-                <p className="mt-1 text-xs text-muted">
-                  {[product.brand, product.variant].filter(Boolean).join(' • ') || 'Canonical Product'}
+          <div className="space-y-4">
+            {data && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-4 py-2.5 text-xs text-muted shadow-sm">
+                <span>
+                  Showing <strong className="text-paper">{Math.min(visibleCount, filteredProducts.length)}</strong> of{' '}
+                  <strong className="text-paper">{filteredProducts.length}</strong> products
+                  {filteredProducts.length !== data.results.length && (
+                    <span> (filtered from {data.results.length})</span>
+                  )}
+                </span>
+                <label className="flex items-center gap-2 text-xs text-copy">
+                  <span className="font-semibold text-muted">Sort by</span>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                    className="rounded-lg border border-line bg-canvas px-2.5 py-1 text-xs font-semibold text-paper focus:border-honey focus:outline-none"
+                  >
+                    <option value="relevance">Relevance</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                    <option value="offers">Most Offers</option>
+                  </select>
+                </label>
+              </div>
+            )}
+
+            {filteredProducts.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-line bg-panel p-10 text-center">
+                <h3 className="text-base font-bold text-paper">No Products Match These Filters</h3>
+                <p className="mx-auto mt-2 max-w-md text-sm text-copy">
+                  Try removing a brand, attribute, or price range filter to see more results.
                 </p>
-              </div>
-
-              <div className="mt-5 border-t border-line pt-4">
-                <div className="flex items-baseline justify-between">
-                  <div>
-                    <div className="text-xs text-muted">Lowest verified price</div>
-                    <div className="text-2xl font-extrabold text-espresso">
-                      {product.lowest_current_price !== null ? (
-                        formatINR(product.lowest_current_price)
-                      ) : (
-                        <span className="text-sm font-medium text-muted">Price unavailable</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-right text-xs text-muted">
-                    {product.cheapest_retailer && (
-                      <div className="font-semibold uppercase text-copy">{product.cheapest_retailer}</div>
-                    )}
-                    <div>
-                      {product.offer_count} listing(s) • {product.observation_count} obs
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-honey">
-                  View Price Graph & Compare <ExternalLink className="h-3.5 w-3.5" />
-                </div>
-              </div>
-              </Link>
-            ))}
-          </div>
-
-          {data && data.results.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-5 py-3.5 text-xs text-muted shadow-sm">
-              <span>
-                Showing <strong className="text-paper">{Math.min(visibleCount, data.results.length)}</strong> of{' '}
-                <strong className="text-paper">{data.results.length}</strong> products
-              </span>
-              {visibleCount < data.results.length && (
                 <button
                   type="button"
-                  onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-espresso px-4 py-2 text-xs font-bold text-cream transition hover:bg-coffee"
+                  onClick={handleClearAllFilters}
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-espresso px-4 py-2 text-xs font-bold text-cream hover:bg-coffee"
                 >
-                  Load {Math.min(PAGE_SIZE, data.results.length - visibleCount)} More Products
+                  Clear All Filters
                 </button>
-              )}
-            </div>
-          )}
-        </>
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {filteredProducts.slice(0, visibleCount).map((product) => (
+                    <Link
+                      key={product.id}
+                      to={`/products/${product.id}`}
+                      className="group flex flex-col justify-between rounded-2xl border border-line bg-panel p-5 shadow-[0_6px_18px_rgba(72,37,19,0.06)] transition hover:-translate-y-1 hover:border-honey hover:shadow-[0_14px_30px_rgba(72,37,19,0.12)]"
+                    >
+                      <div>
+                        <div className="mb-3 flex items-start justify-between gap-2">
+                          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-canvas p-1.5">
+                            {product.image_url ? (
+                              <img src={product.image_url} alt={product.canonical_name} className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" />
+                            ) : (
+                              <span className="text-xs font-bold text-muted">NO IMG</span>
+                            )}
+                          </div>
+                          <div className="flex flex-col items-end gap-1">
+                            {product.category && (
+                              <span className="rounded-full bg-inset px-2.5 py-0.5 text-[11px] font-medium text-copy">
+                                {product.category}
+                              </span>
+                            )}
+                            {product.offer_count >= 2 && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-champagne bg-inset px-2 py-0.5 text-[11px] font-bold text-espresso">
+                                <Layers className="h-3 w-3" />
+                                {product.offer_count} Offers Compared
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <h3 className="line-clamp-2 text-base font-bold text-paper group-hover:text-honey">
+                          {product.canonical_name}
+                        </h3>
+                        <p className="mt-1 text-xs text-muted">
+                          {[product.brand, product.variant].filter(Boolean).join(' • ') || 'Canonical Product'}
+                        </p>
+                      </div>
+
+                      <div className="mt-5 border-t border-line pt-4">
+                        <div className="flex items-baseline justify-between">
+                          <div>
+                            <div className="text-xs text-muted">Lowest verified price</div>
+                            <div className="text-2xl font-extrabold text-espresso">
+                              {product.lowest_current_price !== null ? (
+                                formatINR(product.lowest_current_price)
+                              ) : (
+                                <span className="text-sm font-medium text-muted">Price unavailable</span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-right text-xs text-muted">
+                            {product.cheapest_retailer && (
+                              <div className="font-semibold uppercase text-copy">{product.cheapest_retailer}</div>
+                            )}
+                            <div>
+                              {product.offer_count} listing(s) • {product.observation_count} obs
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-honey">
+                          View Price Graph & Compare <ExternalLink className="h-3.5 w-3.5" />
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+
+                {visibleCount < filteredProducts.length && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-5 py-3.5 text-xs text-muted shadow-sm">
+                    <span>
+                      Showing <strong className="text-paper">{Math.min(visibleCount, filteredProducts.length)}</strong> of{' '}
+                      <strong className="text-paper">{filteredProducts.length}</strong> products
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-espresso px-4 py-2 text-xs font-bold text-cream transition hover:bg-coffee"
+                    >
+                      Load {Math.min(PAGE_SIZE, filteredProducts.length - visibleCount)} More Products
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
       )}
     </div>
   )
