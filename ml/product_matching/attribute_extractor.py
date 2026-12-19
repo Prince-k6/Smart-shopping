@@ -137,7 +137,13 @@ def infer_category(title: str, explicit_category: Optional[str] = None) -> Optio
         return "Mobile Accessories"
     if re.search(r"\b(?:macbook|laptop|thinkpad|ideapad|vivobook|chromebook)\b", norm):
         return "Laptops"
-    if re.search(
+    is_kitchenware = bool(
+        re.search(
+            r"\b(?:butter dish|container|keeper|holder|lunch box|tiffin|microwave safe|for kitchen|for refrigerator)\b",
+            norm,
+        )
+    )
+    if not is_kitchenware and re.search(
         r"\b(?:tv|television|monitor|refrigerator|washing machine|air conditioner|"
         r"microwave|oven|fan|chimney|vacuum cleaner)\b",
         norm,
@@ -145,6 +151,8 @@ def infer_category(title: str, explicit_category: Optional[str] = None) -> Optio
         return "Electronics & Appliances"
     if ptype == "device":
         return "Smartphones"
+    if is_kitchenware:
+        return "Groceries & Essentials"
     if re.search(r"\b(?:milk|butter|paneer|curd|ghee|yogurt|yoghurt|tea|coffee|juice|beverage|drink)\b", norm):
         return "Dairy & Beverages"
     if re.search(r"\b(?:formula|baby food|infant|toddler|baby)\b", norm):

@@ -256,6 +256,32 @@ async def search_products(
                 continue
         summaries.append(build_product_summary(db, product))
 
+    # Show priced products before unpriced listings while preserving relevance order
+    summaries.sort(key=lambda s: s.lowest_current_price is None)
+
+    # When browsing the catalog without a query/category filter, interleave across categories
+    # so the first page shows electronics, fashion, audio, laptops, and essentials instead of one batch.
+    if not clean_query and not category and len(summaries) > 1:
+        priced = [s for s in summaries if s.lowest_current_price is not None]
+        unpriced = [s for s in summaries if s.lowest_current_price is None]
+        buckets: dict[str, list[ProductSummaryOut]] = {}
+        for item in priced:
+            key = item.category or "Other"
+            buckets.setdefault(key, []).append(item)
+        interleaved: list[ProductSummaryOut] = []
+        bucket_lists = list(buckets.values())
+        idx = 0
+        while True:
+            added = False
+            for blist in bucket_lists:
+                if idx < len(blist):
+                    interleaved.append(blist[idx])
+                    added = True
+            if not added:
+                break
+            idx += 1
+        summaries = interleaved + unpriced
+
     active_count = sum(1 for s in retailer_statuses if s.status.value == "ACTIVE")
     if not summaries:
         if active_count == len(retailer_statuses):

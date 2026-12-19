@@ -18,7 +18,7 @@ from backend.app.schemas.api import (
 from backend.app.services.historical_service import compute_product_analytics
 from backend.app.services.ml_forecasting_service import run_product_forecast
 from backend.app.services.price_aggregation_service import compare_product_offers
-from backend.app.services.search_service import build_product_summary
+from backend.app.services.search_service import _category_matches, build_product_summary
 from ml.product_matching.normalizer import normalize_text
 
 
@@ -139,10 +139,9 @@ def get_hot_deals_feed(
     limit: int = 24,
 ) -> DealsFeedResponse:
     """Return top deals from SQLite products in a fast bulk pass (no N+1 commits or ML refits)."""
-    stmt = select(Product)
+    products = db.scalars(select(Product).order_by(Product.id.desc())).all()
     if category:
-        stmt = stmt.where(Product.category.ilike(category.strip()))
-    products = db.scalars(stmt.order_by(Product.id.desc())).all()
+        products = [p for p in products if _category_matches(category, p)]
     if not products:
         return DealsFeedResponse(total_deals=0, multi_store_count=0, deals=[])
 

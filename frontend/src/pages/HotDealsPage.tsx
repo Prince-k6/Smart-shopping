@@ -1,8 +1,16 @@
-import { ArrowRight, Flame, Layers, Sparkles, Tag } from 'lucide-react'
+import { ArrowRight, Flame, Layers, RefreshCw, Sparkles, Tag } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatINR } from '../components/StatusBadge'
 import { api, DealsFeedResponse } from '../services/api'
+
+const LIVE_DEAL_QUERIES: Array<{ query: string; platform: 'amazon' | 'flipkart' }> = [
+  { query: 'wireless earbuds', platform: 'amazon' },
+  { query: 'smartwatch', platform: 'flipkart' },
+  { query: 'smartphone 5g', platform: 'amazon' },
+  { query: 'laptop', platform: 'flipkart' },
+  { query: 'running shoes', platform: 'amazon' },
+]
 
 export function HotDealsPage() {
   const PAGE_SIZE = 15
@@ -14,6 +22,29 @@ export function HotDealsPage() {
   const [sortBy, setSortBy] = useState<'score' | 'savings' | 'discount'>('score')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [loading, setLoading] = useState(true)
+  const [liveRefreshing, setLiveRefreshing] = useState(false)
+  const [liveStep, setLiveStep] = useState(0)
+  const [liveStatus, setLiveStatus] = useState<string | null>(null)
+
+  const handleRefreshLiveDeals = async () => {
+    const next = LIVE_DEAL_QUERIES[liveStep % LIVE_DEAL_QUERIES.length]
+    setLiveRefreshing(true)
+    setLiveStatus(null)
+    try {
+      const res = await api.searchProducts(next.query, undefined, undefined, {
+        live: true,
+        platforms: [next.platform],
+      })
+      setLiveStep((s) => s + 1)
+      const creditText = res.cache_hit ? '0 credits (cached)' : `${res.credits_spent ?? 0} credit`
+      setLiveStatus(`Refreshed "${next.query}" on ${next.platform} · ${creditText}.`)
+      await loadDeals()
+    } catch {
+      setLiveStatus('Could not fetch live deals right now. Showing local catalog deals.')
+    } finally {
+      setLiveRefreshing(false)
+    }
+  }
 
   const loadDeals = useCallback(async () => {
     setLoading(true)
@@ -65,7 +96,7 @@ export function HotDealsPage() {
             </p>
           </div>
           {data && (
-            <div className="flex gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="rounded-2xl border border-line bg-panel px-4 py-3 text-center">
                 <div className="text-xs text-muted">Tracked Deals</div>
                 <div className="text-xl font-extrabold text-espresso">{data.total_deals}</div>
@@ -74,9 +105,23 @@ export function HotDealsPage() {
                 <div className="text-xs font-semibold text-sage">Multi-Store Matches</div>
                 <div className="text-xl font-extrabold text-sage">{data.multi_store_count}</div>
               </div>
+              <button
+                type="button"
+                onClick={handleRefreshLiveDeals}
+                disabled={liveRefreshing}
+                className="inline-flex items-center gap-2 rounded-xl bg-espresso px-4 py-3 text-xs font-bold text-cream shadow-sm transition hover:bg-coffee disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${liveRefreshing ? 'animate-spin' : ''}`} />
+                {liveRefreshing ? 'Fetching live…' : 'Fetch Live Deals (≤1 cr)'}
+              </button>
             </div>
           )}
         </div>
+        {liveStatus && (
+          <p className="mt-3 rounded-xl border border-champagne bg-panel px-3.5 py-2 text-xs font-medium text-coffee">
+            {liveStatus}
+          </p>
+        )}
       </section>
 
       {/* Filters */}
